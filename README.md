@@ -50,7 +50,7 @@ The Vite development server proxies `/api` requests to Express.
    - `SESSION_SECRET` — a random value of at least 32 characters; do not use the example value.
 4. Deploy or redeploy the project.
 
-The `api/[...path].js` file runs the Express endpoints as a Vercel Function. The React frontend is served as static assets, while authentication data and sessions are stored in Upstash Redis instead of the serverless filesystem.
+The files in `api/` expose the Express endpoints as Vercel Functions. The React frontend is served as static assets, while authentication data and sessions are stored in Upstash Redis instead of the serverless filesystem.
 
 ## Run in local production mode
 
