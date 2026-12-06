@@ -1,11 +1,12 @@
-# Northstar — React Authentication
+# Northstar — Text-Only Social Network
 
-A simple authentication app built with React, Vite, Radix UI, Framer Motion, Express, and Upstash Redis.
+Northstar is a text-only social app built with React 19, React Router 7, Vite, Express 5, Prisma ORM 7, PostgreSQL, and Upstash Redis.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 20.19+, 22.12+, or 24+
 - npm
+- A PostgreSQL database, such as Neon
 - An Upstash Redis database
 
 ## Run locally
@@ -15,66 +16,42 @@ npm install
 cp .env.example .env
 ```
 
-Set your Upstash database credentials and session secret in `.env`. Generate a random `SESSION_SECRET` that is at least 32 characters long:
-
-```bash
-node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"
-```
-
-Required environment variables:
+Set these variables in `.env`:
 
 ```dotenv
-SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters
+DATABASE_URL=your-postgresql-connection-string
 UPSTASH_REDIS_REST_URL=https://your-database.upstash.io
 UPSTASH_REDIS_REST_TOKEN=your-upstash-redis-rest-token
+SESSION_SECRET=your-random-secret-at-least-32-characters
 ```
 
-Start the app:
+Apply the checked-in database migrations, then start the app:
 
 ```bash
+npx prisma migrate deploy
 npm run dev
 ```
 
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 
-The Vite development server proxies `/api` requests to Express.
+The Vite development server proxies `/api` requests to Express. `npm run build` generates Prisma Client and builds the frontend.
 
 ## Deploy to Vercel
 
-1. Create an Upstash Redis database and copy its REST URL and REST token from the database page. You can also connect the database through the Upstash integration in Vercel.
-2. Import this repository as a new project in Vercel. The build command and output directory are configured in `vercel.json` (`npm run build` and `dist`).
-3. Add the following environment variables in **Project Settings → Environment Variables** for each environment you use:
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
-   - `SESSION_SECRET` — a random value of at least 32 characters; do not use the example value.
-4. Deploy or redeploy the project.
+1. Import the repository as a Vercel project. The build command and output directory are configured in `vercel.json`.
+2. Set `DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SESSION_SECRET` in Vercel Project Settings for every environment you use.
+3. Use the pooled PostgreSQL connection URL from Neon for serverless runtime access. Keep all credentials in Vercel environment variables, never in source control.
+4. Run `npx prisma migrate deploy` against the target database whenever new migrations are added, then deploy the app.
 
-The files in `api/` expose the Express endpoints as Vercel Functions. The React frontend is served as static assets, while authentication data and sessions are stored in Upstash Redis instead of the serverless filesystem.
-
-## Run in local production mode
-
-```bash
-npm run build
-npm start
-```
-
-Express serves the built React app from `dist`.
+The `api/express.js` function forwards API requests to the Express application through an explicit rewrite in `vercel.json`. This avoids relying on catch-all function file mapping. Vercel serves the Vite build from `dist`; the second rewrite supports direct navigation to React Router pages.
 
 ## Features
 
-- Registration and login
-- Password hashing with bcrypt
-- Session-based authentication with sessions stored in Upstash Redis
-- Account storage in Upstash Redis with unique usernames
-- CSRF token validation for state-changing API requests
-- Login and registration rate limiting
-- Responsive UI, Radix UI components, and Framer Motion animations
-
-## Notes
-
-- Redis key prefixes: `react-auth:user:` for accounts and `react-auth:session:` for sessions.
-- Existing accounts stored in QuickDB are not automatically transferred to Upstash. Recreate or migrate old accounts separately before deleting the old database.
-- Registration is open by default. Restrict the registration endpoint if accounts should be invitation-only.
-- Use HTTPS in production. The session cookie is marked `Secure` when `NODE_ENV=production`.
-- Google Fonts are loaded from Google Fonts; the app has no additional runtime UI framework dependencies beyond those listed above.
+- Account registration, login, and session-based authentication
+- Text-only posts, replies, likes, and feed
+- Public/private profiles and follow requests
+- User and post search
+- Notifications
+- Dark and light themes
+- Responsive layout and page/interactions animations

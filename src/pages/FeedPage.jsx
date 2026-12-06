@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence } from "framer-motion";
+import PostComposer from "../components/PostComposer";
+import PostCard from "../components/PostCard";
+
+export default function FeedPage({ user, apiRequest }) {
+    const [posts, setPosts] = useState([]);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [error, setError] = useState("");
+
+    const loadFeed = useCallback(async (cursor = null) => {
+        const query = cursor
+            ? `?cursor=${encodeURIComponent(cursor)}&limit=20`
+            : "?limit=20";
+        const res = await fetch(`/api/posts${query}`, {
+            credentials: "same-origin",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.error || "Failed to load feed.");
+        }
+        return data;
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setError("");
+
+        loadFeed()
+            .then((data) => {
+                if (!active) return;
+                setPosts(data.posts);
+                setNextCursor(data.nextCursor);
+            })
+            .catch((err) => {
+                if (active) setError(err.message);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [loadFeed]);
+
+    async function handleCreatePost(content) {
+        const data = await apiRequest("/api/posts", {
+            method: "POST",
+            body: JSON.stringify({ content }),
+        });
+        setPosts((prev) => [data.post, ...prev]);
+    }
+
+    async function handleDeletePost(postId) {
+        await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: "DELETE",
+        });
+        setPosts((prev) => prev.filter((item) => item.id !== postId));
+    }
+
+    async function handleToggleLike(post) {
+        const method = post.isLiked ? "DELETE" : "POST";
+        const data = await apiRequest(
+            `/api/posts/${encodeURIComponent(post.id)}/like`,
+            { method },
+        );
+        setPosts((prev) =>
+            prev.map((item) =>
+                item.id === post.id
+                    ? { ...item, isLiked: data.liked, likeCount: data.likeCount }
+                    : item,
+            ),
+        );
+    }
+
+    async function handleLoadMore() {
+        if (!nextCursor || loadingMore) return;
+        setLoadingMore(true);
+        try {
+            const data = await loadFeed(nextCursor);
+            setPosts((prev) => [...prev, ...data.posts]);
+            setNextCursor(data.nextCursor);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoadingMore(false);
+        }
+    }
+
+    return (
+        <main className="page-container">
+            <div className="page-header">
+                <div>
+                    <span className="eyebrow">HOME TIMELINE</span>
+                    <h1>Feed</h1>
+                </div>
+            </div>
+
+            <PostComposer user={user} onCreatePost={handleCreatePost} />
+
+            {error && (
+                <div className="notice notice-error" style={{ marginTop: 16 }}>
+                    {error}
+                </div>
+            )}
+
+            <section className="feed-list">
+                {loading ? (
+                    <div className="settings-card">Loading posts...</div>
+                ) : posts.length === 0 ? (
+                    <div className="private-lock-card">
+                        <h3>No posts yet</h3>
+                        <p>Be the first to share a text post.</p>
+                    </div>
+                ) : (
+                    <>
+                        <AnimatePresence initial={false}>
+                            {posts.map((post) => (
+                                <PostCard
+                                    key={post.id}
+                                    post={post}
+                                    onDelete={handleDeletePost}
+                                    onToggleLike={handleToggleLike}
+                                />
+                            ))}
+                        </AnimatePresence>
+                        {nextCursor && (
+                            <button
+                                type="button"
+                                className="nav-pill load-more-btn"
+                                onClick={handleLoadMore}
+                                disabled={loadingMore}
+                            >
+                                {loadingMore ? "Loading..." : "Load more posts"}
+                            </button>
+                        )}
+                    </>
+                )}
+            </section>
+        </main>
+    );
+}
