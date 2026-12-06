@@ -46,6 +46,8 @@ The Vite development server proxies `/api` requests to Express. `npm run build` 
 
 The `api/express.js` function forwards API requests to the Express application through an explicit rewrite in `vercel.json`. This avoids relying on catch-all function file mapping. Vercel serves the Vite build from `dist`; the second rewrite supports direct navigation to React Router pages.
 
+If a deployed function reports that `DATABASE_URL` is missing, add the Neon PostgreSQL connection string as the `DATABASE_URL` environment variable in Vercel for the affected environment (Production, Preview, or Development), then redeploy. Do not expose the connection string in source control or logs.
+
 ## Features
 
 - Account registration, login, and session-based authentication

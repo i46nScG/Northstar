@@ -7,7 +7,9 @@ const globalForPrisma = globalThis;
 function createPrismaClient() {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
-        return null;
+        throw new Error(
+            "DATABASE_URL is required to initialize the PostgreSQL client.",
+        );
     }
 
     const pool = new pg.Pool({ connectionString });
