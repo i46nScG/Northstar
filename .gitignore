@@ -15,4 +15,5 @@ dist/
 **/.continue/
 **/.aider/
 AGENTS.md
+ROADMAP.md
 skills-lock.json
