@@ -1,11 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma.js";
 import { createCsrfToken } from "../middlewares/csrf.js";
-import {
-    formatZodError,
-    loginSchema,
-    registerSchema,
-} from "../utils/validation.js";
+import { formatZodError, loginSchema, registerSchema } from "../utils/validation.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -27,9 +23,7 @@ export function getMe(req, res) {
 export async function register(req, res, next) {
     try {
         if (req.session.user) {
-            return res
-                .status(409)
-                .json({ error: "You are already signed in." });
+            return res.status(409).json({ error: "You are already signed in." });
         }
 
         const parsed = registerSchema.safeParse(req.body ?? {});
@@ -98,9 +92,7 @@ export async function login(req, res, next) {
         });
 
         if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-            return res
-                .status(401)
-                .json({ error: "Incorrect username/email or password." });
+            return res.status(401).json({ error: "Incorrect username/email or password." });
         }
 
         const sessionUser = toSessionUser(user);

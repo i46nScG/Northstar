@@ -3,6 +3,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.development.example
 *.db
 .vercel/
 
@@ -15,5 +16,4 @@ dist/
 **/.continue/
 **/.aider/
 AGENTS.md
-ROADMAP.md
 skills-lock.json

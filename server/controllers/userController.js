@@ -2,7 +2,9 @@ import { prisma } from "../config/prisma.js";
 
 export async function getUserProfile(req, res, next) {
     try {
-        const username = String(req.params.username || "").trim().toLowerCase();
+        const username = String(req.params.username || "")
+            .trim()
+            .toLowerCase();
         if (!username) {
             return res.status(400).json({ error: "Username is required." });
         }
@@ -47,8 +49,7 @@ export async function getUserProfile(req, res, next) {
         ]);
 
         const followStatus = followRecord?.status ?? null;
-        const canViewPosts =
-            !user.isPrivate || isOwner || followStatus === "ACCEPTED";
+        const canViewPosts = !user.isPrivate || isOwner || followStatus === "ACCEPTED";
 
         res.json({
             profile: {

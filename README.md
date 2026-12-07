@@ -13,29 +13,31 @@ Northstar is a text-only social app built with React 19, React Router 7, Vite, E
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.development.example .env.development
 ```
 
-Set these variables in `.env`:
+Use a **separate local PostgreSQL database** named `northstar_dev` and a **separate Upstash Redis database** for development. Do not copy production connection strings or reuse the production Upstash database. Create the local PostgreSQL database if it does not exist (for example, `createdb northstar_dev`), then set these values in `.env.development`:
 
 ```dotenv
-DATABASE_URL=your-postgresql-connection-string
-UPSTASH_REDIS_REST_URL=https://your-database.upstash.io
-UPSTASH_REDIS_REST_TOKEN=your-upstash-redis-rest-token
+DATABASE_URL="postgresql://postgres:your-local-password@localhost:5432/northstar_dev?schema=public"
+UPSTASH_REDIS_REST_URL=https://your-development-database.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your-development-upstash-redis-rest-token
 SESSION_SECRET=your-random-secret-at-least-32-characters
 ```
 
-Apply the checked-in database migrations, then start the app:
+Replace the example database credentials, Upstash URL/token, and session secret with development-only values. Keep `.env.development` private; it is ignored by Git. The existing `.env` is not used by the development server or the development migration commands.
+
+Apply the checked-in migrations to the development database, then start both the Express API and Vite frontend:
 
 ```bash
-npx prisma migrate deploy
+npm run dev:db:deploy
 npm run dev
 ```
 
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 
-The Vite development server proxies `/api` requests to Express. `npm run build` generates Prisma Client and builds the frontend.
+Check the migration connection with `npm run dev:db:status`. The Vite development server proxies `/api` requests to Express. `npm run build` generates Prisma Client and builds the frontend.
 
 ## Deploy to Vercel
 

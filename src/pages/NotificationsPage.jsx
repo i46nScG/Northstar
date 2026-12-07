@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { NotificationSkeleton } from "../components/Skeletons";
 
 function getNotificationText(type) {
     switch (type) {
@@ -32,9 +32,7 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
             .then(async (res) => {
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    throw new Error(
-                        json.error || "Failed to load notifications.",
-                    );
+                    throw new Error(json.error || "Failed to load notifications.");
                 }
                 return json;
             })
@@ -62,9 +60,7 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
         setMarking(true);
         try {
             await apiRequest("/api/notifications/read", { method: "PATCH" });
-            setNotifications((prev) =>
-                prev.map((item) => ({ ...item, read: true })),
-            );
+            setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
             setUnreadCount(0);
             onUnreadChange?.(0);
         } catch (err) {
@@ -105,77 +101,66 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
             )}
 
             {loading ? (
-                <div className="settings-card">Loading notifications...</div>
+                <div className="settings-stack notification-skeleton-list" role="status" aria-label="Loading alerts">
+                    <NotificationSkeleton />
+                </div>
             ) : notifications.length === 0 ? (
                 <div className="private-lock-card">
                     <h3>No notifications yet</h3>
-                    <p>
-                        You&apos;ll see likes, replies, and new followers here.
-                    </p>
+                    <p>You&apos;ll see likes, replies, and new followers here.</p>
                 </div>
             ) : (
                 <div className="settings-stack">
-                    <AnimatePresence initial={false}>
-                        {notifications.map((notif) => {
-                            const targetLink =
-                                notif.type === "FOLLOW_REQUEST"
-                                    ? "/requests"
-                                    : notif.postId
-                                      ? `/post/${notif.postId}`
-                                      : `/user/${notif.actor.username}`;
+                    {notifications.map((notif) => {
+                        const targetLink =
+                            notif.type === "FOLLOW_REQUEST"
+                                ? "/requests"
+                                : notif.postId
+                                  ? `/post/${notif.postId}`
+                                  : `/user/${notif.actor.username}`;
 
-                            return (
-                                <motion.div
-                                    key={notif.id}
-                                    className={`settings-card notif-card ${
-                                        notif.read ? "" : "unread"
-                                    }`}
-                                    layout
-                                    initial={{ opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, x: -10 }}
-                                    transition={{ duration: 0.18 }}
-                                >
-                                    <div className="profile-identity">
-                                        <div className="avatar">
-                                            {notif.actor.displayName
-                                                .slice(0, 1)
-                                                .toUpperCase()}
-                                        </div>
-                                        <div>
-                                            <div>
-                                                <Link
-                                                    to={`/user/${notif.actor.username}`}
-                                                    className="post-display-name"
-                                                >
-                                                    {notif.actor.displayName}
-                                                </Link>{" "}
-                                                <span className="post-username">
-                                                    @{notif.actor.username}
-                                                </span>{" "}
-                                                <span style={{ fontSize: 13 }}>
-                                                    {getNotificationText(
-                                                        notif.type,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            {notif.post?.content && (
-                                                <p className="notif-snippet">
-                                                    &ldquo;
-                                                    {notif.post.content}
-                                                    &rdquo;
-                                                </p>
-                                            )}
-                                        </div>
+                        return (
+                            <div
+                                key={notif.id}
+                                className={`settings-card notif-card ${
+                                    notif.read ? "" : "unread"
+                                }`}
+                            >
+                                <div className="profile-identity">
+                                    <div className="avatar">
+                                        {notif.actor.displayName.slice(0, 1).toUpperCase()}
                                     </div>
+                                    <div>
+                                        <div>
+                                            <Link
+                                                to={`/user/${notif.actor.username}`}
+                                                className="post-display-name"
+                                            >
+                                                {notif.actor.displayName}
+                                            </Link>{" "}
+                                            <span className="post-username">
+                                                @{notif.actor.username}
+                                            </span>{" "}
+                                            <span style={{ fontSize: 13 }}>
+                                                {getNotificationText(notif.type)}
+                                            </span>
+                                        </div>
+                                        {notif.post?.content && (
+                                            <p className="notif-snippet">
+                                                &ldquo;
+                                                {notif.post.content}
+                                                &rdquo;
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
 
-                                    <Link to={targetLink} className="nav-pill">
-                                        View
-                                    </Link>
-                                </motion.div>
-                            );
-                        })}
-                    </AnimatePresence>
+                                <Link to={targetLink} className="nav-pill">
+                                    View
+                                </Link>
+                            </div>
+                        );
+                    })}
                 </div>
             )}
         </main>

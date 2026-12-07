@@ -14,21 +14,14 @@ export function csrfProtection(req, res, next) {
     const submittedToken = req.get("x-csrf-token");
 
     if (!expectedToken || typeof submittedToken !== "string") {
-        return res
-            .status(403)
-            .json({ error: "Invalid security token. Refresh and try again." });
+        return res.status(403).json({ error: "Invalid security token. Refresh and try again." });
     }
 
     const expected = Buffer.from(expectedToken);
     const submitted = Buffer.from(submittedToken);
 
-    if (
-        expected.length !== submitted.length ||
-        !timingSafeEqual(expected, submitted)
-    ) {
-        return res
-            .status(403)
-            .json({ error: "Invalid security token. Refresh and try again." });
+    if (expected.length !== submitted.length || !timingSafeEqual(expected, submitted)) {
+        return res.status(403).json({ error: "Invalid security token. Refresh and try again." });
     }
 
     next();

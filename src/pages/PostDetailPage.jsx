@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
+import { PostDetailSkeleton } from "../components/Skeletons";
 
 const MAX_LENGTH = 500;
 
@@ -54,10 +54,9 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
     async function handleToggleLike(targetPost) {
         if (!currentUser) return;
         const method = targetPost.isLiked ? "DELETE" : "POST";
-        const data = await apiRequest(
-            `/api/posts/${encodeURIComponent(targetPost.id)}/like`,
-            { method },
-        );
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(targetPost.id)}/like`, {
+            method,
+        });
 
         if (targetPost.id === post?.id) {
             setPost((prev) => ({
@@ -90,9 +89,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
         } else {
             setReplies((prev) => prev.filter((item) => item.id !== postId));
             setPost((prev) =>
-                prev
-                    ? { ...prev, replyCount: Math.max(0, (prev.replyCount || 1) - 1) }
-                    : prev,
+                prev ? { ...prev, replyCount: Math.max(0, (prev.replyCount || 1) - 1) } : prev,
             );
         }
     }
@@ -105,19 +102,12 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
         setSubmitting(true);
         setReplyError("");
         try {
-            const data = await apiRequest(
-                `/api/posts/${encodeURIComponent(id)}/replies`,
-                {
-                    method: "POST",
-                    body: JSON.stringify({ content: replyContent.trim() }),
-                },
-            );
+            const data = await apiRequest(`/api/posts/${encodeURIComponent(id)}/replies`, {
+                method: "POST",
+                body: JSON.stringify({ content: replyContent.trim() }),
+            });
             setReplies((prev) => [...prev, data.reply]);
-            setPost((prev) =>
-                prev
-                    ? { ...prev, replyCount: (prev.replyCount || 0) + 1 }
-                    : prev,
-            );
+            setPost((prev) => (prev ? { ...prev, replyCount: (prev.replyCount || 0) + 1 } : prev));
             setReplyContent("");
         } catch (err) {
             setReplyError(err.message);
@@ -129,7 +119,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
     if (loading) {
         return (
             <main className="page-container">
-                <div className="settings-card">Loading post...</div>
+                <PostDetailSkeleton />
             </main>
         );
     }
@@ -165,32 +155,24 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
             </div>
 
             {currentUser && (
-                <section
-                    className="settings-card composer-card"
-                    style={{ marginTop: 16 }}
-                >
+                <section className="settings-card composer-card" style={{ marginTop: 16 }}>
                     <form onSubmit={handleCreateReply}>
                         <div className="composer-top">
                             <div className="avatar">
-                                {currentUser.displayName
-                                    .slice(0, 1)
-                                    .toUpperCase()}
+                                {currentUser.displayName.slice(0, 1).toUpperCase()}
                             </div>
                             <textarea
                                 className="textarea-field composer-input"
                                 value={replyContent}
                                 onChange={(e) => setReplyContent(e.target.value)}
-                                placeholder={`Reply to @${post.author.username} (Text only)`}
+                                placeholder={`Reply to @${post.author.username}`}
                                 maxLength={MAX_LENGTH}
                                 rows={2}
                             />
                         </div>
 
                         {replyError && (
-                            <div
-                                className="notice notice-error"
-                                style={{ marginTop: 12 }}
-                            >
+                            <div className="notice notice-error" style={{ marginTop: 12 }}>
                                 {replyError}
                             </div>
                         )}
@@ -202,7 +184,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                                     {replyContent.length}/{MAX_LENGTH}
                                 </strong>
                             </span>
-                            <motion.button
+                            <button
                                 type="submit"
                                 className="btn-primary"
                                 disabled={
@@ -210,11 +192,9 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                                     replyContent.trim().length === 0 ||
                                     replyContent.length > MAX_LENGTH
                                 }
-                                whileHover={{ y: -1 }}
-                                whileTap={{ scale: 0.97 }}
                             >
                                 {submitting ? "Replying..." : "Reply"}
-                            </motion.button>
+                            </button>
                         </div>
                     </form>
                 </section>
@@ -227,18 +207,14 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                         <p>Start the conversation with a text reply.</p>
                     </div>
                 ) : (
-                    <AnimatePresence initial={false}>
-                        {replies.map((reply) => (
-                            <PostCard
-                                key={reply.id}
-                                post={reply}
-                                onDelete={handleDeletePost}
-                                onToggleLike={
-                                    currentUser ? handleToggleLike : undefined
-                                }
-                            />
-                        ))}
-                    </AnimatePresence>
+                    replies.map((reply) => (
+                        <PostCard
+                            key={reply.id}
+                            post={reply}
+                            onDelete={handleDeletePost}
+                            onToggleLike={currentUser ? handleToggleLike : undefined}
+                        />
+                    ))
                 )}
             </section>
         </main>

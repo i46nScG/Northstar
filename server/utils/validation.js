@@ -47,10 +47,7 @@ export const loginSchema = z.object({
         .max(72, "Password must be at most 72 characters."),
 });
 
-export const bioSchema = z
-    .string()
-    .trim()
-    .max(160, "Bio must be at most 160 characters.");
+export const bioSchema = z.string().trim().max(160, "Bio must be at most 160 characters.");
 
 export const updateProfileSchema = z.object({
     displayName: displayNameSchema,
@@ -89,10 +86,7 @@ export const createPostSchema = z
             .string({ required_error: "Post content is required." })
             .trim()
             .min(1, "Post cannot be empty.")
-            .max(
-                MAX_POST_LENGTH,
-                `Post must be at most ${MAX_POST_LENGTH} characters.`,
-            ),
+            .max(MAX_POST_LENGTH, `Post must be at most ${MAX_POST_LENGTH} characters.`),
     })
     .strict("Posts can only contain text. Media or extra fields are not allowed.");
 

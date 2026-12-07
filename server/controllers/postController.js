@@ -44,8 +44,7 @@ export async function getHomeFeed(req, res, next) {
                 ? req.query.cursor.trim()
                 : null;
 
-        const isDefaultPublicRequest =
-            !viewerId && !cursor && limit === DEFAULT_LIMIT;
+        const isDefaultPublicRequest = !viewerId && !cursor && limit === DEFAULT_LIMIT;
 
         if (isDefaultPublicRequest) {
             const cached = await getCachedPublicFeed();
@@ -104,7 +103,9 @@ export async function getHomeFeed(req, res, next) {
 export async function getUserPosts(req, res, next) {
     try {
         const viewerId = req.session.user?.id ?? null;
-        const username = String(req.params.username || "").trim().toLowerCase();
+        const username = String(req.params.username || "")
+            .trim()
+            .toLowerCase();
         if (!username) {
             return res.status(400).json({ error: "Username is required." });
         }
@@ -147,6 +148,90 @@ export async function getUserPosts(req, res, next) {
 
         res.json({
             posts: items.map((post) => serializePost(post, viewerId)),
+            nextCursor,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getUserReplies(req, res, next) {
+    try {
+        const viewerId = req.session.user?.id ?? null;
+        const username = String(req.params.username || "")
+            .trim()
+            .toLowerCase();
+        if (!username) {
+            return res.status(400).json({ error: "Username is required." });
+        }
+
+        const targetUser = await prisma.user.findUnique({
+            where: { username },
+            select: { id: true, isPrivate: true },
+        });
+
+        if (!targetUser) {
+            return res.status(404).json({ error: "User not found." });
+        }
+
+        const allowed = await canViewerSeeUserPosts(targetUser, viewerId);
+        if (!allowed) {
+            return res.status(403).json({
+                error: "This account is private.",
+                posts: [],
+                nextCursor: null,
+            });
+        }
+
+        const limit = parseLimit(req.query.limit);
+        const cursor =
+            typeof req.query.cursor === "string" && req.query.cursor.trim()
+                ? req.query.cursor.trim()
+                : null;
+
+        const replies = await prisma.post.findMany({
+            where: {
+                authorId: targetUser.id,
+                parentId: { not: null },
+                parent: {
+                    author: {
+                        OR: [
+                            { isPrivate: false },
+                            ...(viewerId
+                                ? [
+                                      { id: viewerId },
+                                      {
+                                          followers: {
+                                              some: {
+                                                  followerId: viewerId,
+                                                  status: "ACCEPTED",
+                                              },
+                                          },
+                                      },
+                                  ]
+                                : []),
+                        ],
+                    },
+                },
+            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: limit + 1,
+            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+            select: {
+                ...buildPostSelect(viewerId),
+                parent: { select: buildPostSelect(viewerId) },
+            },
+        });
+
+        const hasMore = replies.length > limit;
+        const items = hasMore ? replies.slice(0, limit) : replies;
+        const nextCursor = hasMore ? items[items.length - 1].id : null;
+
+        res.json({
+            posts: items.map((reply) => ({
+                ...serializePost(reply, viewerId),
+                replyTo: serializePost(reply.parent, viewerId),
+            })),
             nextCursor,
         });
     } catch (error) {
@@ -261,14 +346,9 @@ export async function createReply(req, res, next) {
             return res.status(404).json({ error: "Post not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(
-            parent.author,
-            req.session.user.id,
-        );
+        const allowed = await canViewerSeeUserPosts(parent.author, req.session.user.id);
         if (!allowed) {
-            return res
-                .status(403)
-                .json({ error: "You cannot reply to this private post." });
+            return res.status(403).json({ error: "You cannot reply to this private post." });
         }
 
         const parsed = createPostSchema.safeParse(req.body ?? {});
@@ -386,9 +466,7 @@ export async function deletePost(req, res, next) {
         }
 
         if (existing.authorId !== req.session.user.id) {
-            return res
-                .status(403)
-                .json({ error: "You can only delete your own posts." });
+            return res.status(403).json({ error: "You can only delete your own posts." });
         }
 
         await prisma.post.delete({ where: { id: postId } });

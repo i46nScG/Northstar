@@ -46,9 +46,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
             {feedback.text && (
                 <div
                     className={`notice ${
-                        feedback.type === "success"
-                            ? "notice-success"
-                            : "notice-error"
+                        feedback.type === "success" ? "notice-success" : "notice-error"
                     }`}
                     style={{ marginBottom: 20 }}
                 >
@@ -64,8 +62,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                             <h2>Appearance</h2>
                             <p>
                                 Currently using{" "}
-                                <strong>{theme === "dark" ? "Dark" : "Light"}</strong>{" "}
-                                mode.
+                                <strong>{theme === "dark" ? "Dark" : "Light"}</strong> mode.
                             </p>
                         </div>
                         <button
@@ -83,9 +80,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                 <section className="settings-card">
                     <div className="settings-card-header">
                         <h2>Profile</h2>
-                        <p>
-                            Display name is flexible and shown on your profile.
-                        </p>
+                        <p>Display name is flexible and shown on your profile.</p>
                     </div>
                     <form
                         className="settings-form"
@@ -138,8 +133,8 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                     <div className="settings-card-header">
                         <h2>Username</h2>
                         <p>
-                            Used for your profile URL (/user/{username || "username"}).
-                            Lowercase letters, numbers, and underscores only.
+                            Used for your profile URL (/user/{username || "username"}). Lowercase
+                            letters, numbers, and underscores only.
                         </p>
                     </div>
                     <form
@@ -159,9 +154,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                                 <input
                                     id="set-username"
                                     value={username}
-                                    onChange={(e) =>
-                                        setUsername(e.target.value.toLowerCase())
-                                    }
+                                    onChange={(e) => setUsername(e.target.value.toLowerCase())}
                                     maxLength={24}
                                     required
                                 />
@@ -172,9 +165,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                             type="submit"
                             disabled={busySection === "username"}
                         >
-                            {busySection === "username"
-                                ? "Updating..."
-                                : "Update username"}
+                            {busySection === "username" ? "Updating..." : "Update username"}
                         </button>
                     </form>
                 </section>
@@ -183,10 +174,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                     <div className="toggle-row">
                         <div className="settings-card-header" style={{ marginBottom: 0 }}>
                             <h2>Private Account</h2>
-                            <p>
-                                When private, only approved followers can view
-                                your posts.
-                            </p>
+                            <p>When private, only approved followers can view your posts.</p>
                         </div>
                         <button
                             type="button"
@@ -237,10 +225,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                             </div>
                         </div>
                         <div className="field">
-                            <label
-                                className="field-label"
-                                htmlFor="set-email-password"
-                            >
+                            <label className="field-label" htmlFor="set-email-password">
                                 Current Password
                             </label>
                             <div className="input-wrap">
@@ -248,9 +233,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                                     id="set-email-password"
                                     type="password"
                                     value={emailPassword}
-                                    onChange={(e) =>
-                                        setEmailPassword(e.target.value)
-                                    }
+                                    onChange={(e) => setEmailPassword(e.target.value)}
                                     required
                                 />
                             </div>
@@ -260,9 +243,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                             type="submit"
                             disabled={busySection === "email"}
                         >
-                            {busySection === "email"
-                                ? "Updating..."
-                                : "Update email"}
+                            {busySection === "email" ? "Updating..." : "Update email"}
                         </button>
                     </form>
                 </section>
@@ -288,10 +269,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                         }}
                     >
                         <div className="field">
-                            <label
-                                className="field-label"
-                                htmlFor="set-current-pw"
-                            >
+                            <label className="field-label" htmlFor="set-current-pw">
                                 Current Password
                             </label>
                             <div className="input-wrap">
@@ -299,9 +277,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                                     id="set-current-pw"
                                     type="password"
                                     value={currentPassword}
-                                    onChange={(e) =>
-                                        setCurrentPassword(e.target.value)
-                                    }
+                                    onChange={(e) => setCurrentPassword(e.target.value)}
                                     required
                                 />
                             </div>
@@ -327,9 +303,7 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                             type="submit"
                             disabled={busySection === "password"}
                         >
-                            {busySection === "password"
-                                ? "Updating..."
-                                : "Update password"}
+                            {busySection === "password" ? "Updating..." : "Update password"}
                         </button>
                     </form>
                 </section>

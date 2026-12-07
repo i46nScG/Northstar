@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import { LockClosedIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
+import { PostSkeleton, ProfileSkeleton } from "../components/Skeletons";
 
 export default function ProfilePage({ currentUser, apiRequest }) {
     const { username } = useParams();
@@ -12,25 +12,34 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         data: null,
     });
     const [posts, setPosts] = useState([]);
+    const [replies, setReplies] = useState([]);
+    const [activeTab, setActiveTab] = useState("posts");
     const [nextCursor, setNextCursor] = useState(null);
+    const [replyNextCursor, setReplyNextCursor] = useState(null);
     const [postsLoading, setPostsLoading] = useState(false);
+    const [repliesLoading, setRepliesLoading] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [loadingMoreReplies, setLoadingMoreReplies] = useState(false);
     const [followBusy, setFollowBusy] = useState(false);
 
-    const fetchUserPosts = useCallback(async (targetUsername, cursor = null) => {
-        const query = cursor
-            ? `?cursor=${encodeURIComponent(cursor)}&limit=20`
-            : "?limit=20";
-        const res = await fetch(
-            `/api/posts/user/${encodeURIComponent(targetUsername)}${query}`,
-            { credentials: "same-origin" },
-        );
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            throw new Error(json.error || "Failed to load posts.");
-        }
-        return json;
-    }, []);
+    const fetchUserPosts = useCallback(
+        async (targetUsername, cursor = null, includeReplies = false) => {
+            const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=20` : "?limit=20";
+            const replyPath = includeReplies ? "/replies" : "";
+            const res = await fetch(
+                `/api/posts/user/${encodeURIComponent(targetUsername)}${replyPath}${query}`,
+                {
+                    credentials: "same-origin",
+                },
+            );
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(json.error || "Failed to load posts.");
+            }
+            return json;
+        },
+        [],
+    );
 
     const loadProfileAndPosts = useCallback(async () => {
         const res = await fetch(`/api/users/${encodeURIComponent(username)}`, {
@@ -47,7 +56,10 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         let active = true;
         setState({ loading: true, error: "", data: null });
         setPosts([]);
+        setReplies([]);
+        setActiveTab("posts");
         setNextCursor(null);
+        setReplyNextCursor(null);
 
         loadProfileAndPosts()
             .then(async (data) => {
@@ -56,22 +68,28 @@ export default function ProfilePage({ currentUser, apiRequest }) {
 
                 if (data.canViewPosts) {
                     setPostsLoading(true);
+                    setRepliesLoading(true);
                     try {
-                        const postData = await fetchUserPosts(
-                            data.profile.username,
-                        );
+                        const [postData, replyData] = await Promise.all([
+                            fetchUserPosts(data.profile.username),
+                            fetchUserPosts(data.profile.username, null, true),
+                        ]);
                         if (active) {
                             setPosts(postData.posts);
                             setNextCursor(postData.nextCursor);
+                            setReplies(replyData.posts);
+                            setReplyNextCursor(replyData.nextCursor);
                         }
                     } finally {
-                        if (active) setPostsLoading(false);
+                        if (active) {
+                            setPostsLoading(false);
+                            setRepliesLoading(false);
+                        }
                     }
                 }
             })
             .catch((err) => {
-                if (active)
-                    setState({ loading: false, error: err.message, data: null });
+                if (active) setState({ loading: false, error: err.message, data: null });
             });
 
         return () => {
@@ -90,8 +108,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                 { method },
             );
 
-            const canViewNow =
-                !profile.isPrivate || result.status === "ACCEPTED";
+            const canViewNow = !profile.isPrivate || result.status === "ACCEPTED";
 
             setState((prev) => ({
                 ...prev,
@@ -106,13 +123,27 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                 },
             }));
 
-            if (canViewNow && posts.length === 0) {
-                const postData = await fetchUserPosts(profile.username);
-                setPosts(postData.posts);
-                setNextCursor(postData.nextCursor);
+            if (canViewNow && !state.data.canViewPosts) {
+                setPostsLoading(true);
+                setRepliesLoading(true);
+                try {
+                    const [postData, replyData] = await Promise.all([
+                        fetchUserPosts(profile.username),
+                        fetchUserPosts(profile.username, null, true),
+                    ]);
+                    setPosts(postData.posts);
+                    setNextCursor(postData.nextCursor);
+                    setReplies(replyData.posts);
+                    setReplyNextCursor(replyData.nextCursor);
+                } finally {
+                    setPostsLoading(false);
+                    setRepliesLoading(false);
+                }
             } else if (!canViewNow) {
                 setPosts([]);
+                setReplies([]);
                 setNextCursor(null);
+                setReplyNextCursor(null);
             }
         } finally {
             setFollowBusy(false);
@@ -125,16 +156,23 @@ export default function ProfilePage({ currentUser, apiRequest }) {
             method: "DELETE",
         });
         setPosts((prev) => prev.filter((item) => item.id !== postId));
+        setReplies((prev) =>
+            prev.filter((item) => item.id !== postId && item.replyTo?.id !== postId),
+        );
     }
 
     async function handleToggleLike(post) {
         if (!currentUser || !apiRequest) return;
         const method = post.isLiked ? "DELETE" : "POST";
-        const data = await apiRequest(
-            `/api/posts/${encodeURIComponent(post.id)}/like`,
-            { method },
-        );
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(post.id)}/like`, { method });
         setPosts((prev) =>
+            prev.map((item) =>
+                item.id === post.id
+                    ? { ...item, isLiked: data.liked, likeCount: data.likeCount }
+                    : item,
+            ),
+        );
+        setReplies((prev) =>
             prev.map((item) =>
                 item.id === post.id
                     ? { ...item, isLiked: data.liked, likeCount: data.likeCount }
@@ -143,25 +181,93 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         );
     }
 
-    async function handleLoadMore() {
-        if (!nextCursor || loadingMore || !state.data) return;
-        setLoadingMore(true);
+    async function handleLoadMore(section) {
+        const isReplyList = section === "replies";
+        const cursor = isReplyList ? replyNextCursor : nextCursor;
+        const isLoading = isReplyList ? loadingMoreReplies : loadingMore;
+        if (!cursor || isLoading || !state.data) return;
+
+        const setLoading = isReplyList ? setLoadingMoreReplies : setLoadingMore;
+        setLoading(true);
         try {
             const postData = await fetchUserPosts(
                 state.data.profile.username,
-                nextCursor,
+                cursor,
+                isReplyList,
             );
-            setPosts((prev) => [...prev, ...postData.posts]);
-            setNextCursor(postData.nextCursor);
+            if (isReplyList) {
+                setReplies((prev) => [...prev, ...postData.posts]);
+                setReplyNextCursor(postData.nextCursor);
+            } else {
+                setPosts((prev) => [...prev, ...postData.posts]);
+                setNextCursor(postData.nextCursor);
+            }
         } finally {
-            setLoadingMore(false);
+            setLoading(false);
         }
+    }
+
+    function renderPostColumn({
+        title,
+        items,
+        loading,
+        cursor,
+        loadingMore,
+        section,
+        emptyText,
+    }) {
+        return (
+            <section className="profile-posts-column">
+                {loading ? (
+                    <div
+                        className="feed-list skeleton-post-list"
+                        role="status"
+                        aria-label={`Loading ${title.toLowerCase()}`}
+                    >
+                        <PostSkeleton />
+                    </div>
+                ) : (
+                    <div className="feed-list">
+                        {items.length === 0 ? (
+                        <div className="private-lock-card">
+                            <h3>{emptyText}</h3>
+                            <p>
+                                @{profile.username} hasn&apos;t{" "}
+                                {section === "replies" ? "replied" : "posted"} yet.
+                            </p>
+                        </div>
+                        ) : (
+                            <>
+                            {items.map((post) => (
+                                <PostCard
+                                    key={post.id}
+                                    post={post}
+                                    onDelete={isOwner ? handleDeletePost : undefined}
+                                    onToggleLike={currentUser ? handleToggleLike : undefined}
+                                />
+                            ))}
+                            {cursor && (
+                                <button
+                                    type="button"
+                                    className="nav-pill load-more-btn"
+                                    onClick={() => handleLoadMore(section)}
+                                    disabled={loadingMore}
+                                >
+                                    {loadingMore ? "Loading..." : `Load more ${title.toLowerCase()}`}
+                                </button>
+                            )}
+                            </>
+                        )}
+                    </div>
+                )}
+            </section>
+        );
     }
 
     if (state.loading) {
         return (
             <main className="page-container">
-                <div className="settings-card">Loading profile...</div>
+                <ProfileSkeleton />
             </main>
         );
     }
@@ -187,12 +293,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
 
     return (
         <main className="page-container">
-            <motion.section
-                className="profile-card"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.24, ease: "easeOut" }}
-            >
+            <section className="profile-card">
                 <div className="profile-top">
                     <div className="profile-identity">
                         <div className="profile-avatar-lg">
@@ -210,28 +311,14 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                         </Link>
                     ) : (
                         currentUser && (
-                            <motion.button
+                            <button
                                 type="button"
-                                className={
-                                    followStatus ? "nav-pill" : "btn-primary"
-                                }
+                                className={followStatus ? "nav-pill" : "btn-primary"}
                                 onClick={handleToggleFollow}
                                 disabled={followBusy}
-                                whileHover={{ y: -1 }}
-                                whileTap={{ scale: 0.96 }}
                             >
-                                <AnimatePresence mode="wait" initial={false}>
-                                    <motion.span
-                                        key={followBusy ? "busy" : followLabel}
-                                        initial={{ opacity: 0, y: 4 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.14 }}
-                                    >
-                                        {followBusy ? "..." : followLabel}
-                                    </motion.span>
-                                </AnimatePresence>
-                            </motion.button>
+                                {followBusy ? "..." : followLabel}
+                            </button>
                         )
                     )}
                 </div>
@@ -243,15 +330,9 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                         {profile.isPrivate ? "Private account" : "Public account"}
                     </span>
                     <span>
-                        <motion.strong
-                            key={profile.followersCount ?? 0}
-                            style={{ display: "inline-block" }}
-                            initial={{ y: 4, opacity: 0.5 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ duration: 0.16 }}
-                        >
+                        <strong>
                             {profile.followersCount ?? 0}
-                        </motion.strong>{" "}
+                        </strong>{" "}
                         Followers
                     </span>
                     <span>
@@ -259,13 +340,13 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                     </span>
                     <span>
                         Joined{" "}
-                        {new Date(profile.createdAt).toLocaleDateString(
-                            undefined,
-                            { month: "long", year: "numeric" },
-                        )}
+                        {new Date(profile.createdAt).toLocaleDateString(undefined, {
+                            month: "long",
+                            year: "numeric",
+                        })}
                     </span>
                 </div>
-            </motion.section>
+            </section>
 
             {!canViewPosts ? (
                 <section className="private-lock-card">
@@ -278,50 +359,45 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                     </p>
                 </section>
             ) : (
-                <section className="feed-list">
-                    {postsLoading ? (
-                        <div className="settings-card">Loading posts...</div>
-                    ) : posts.length === 0 ? (
-                        <div className="private-lock-card">
-                            <h3>No posts yet</h3>
-                            <p>
-                                @{profile.username} hasn&apos;t posted anything
-                                yet.
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                            <AnimatePresence initial={false}>
-                                {posts.map((post) => (
-                                    <PostCard
-                                        key={post.id}
-                                        post={post}
-                                        onDelete={
-                                            isOwner ? handleDeletePost : undefined
-                                        }
-                                        onToggleLike={
-                                            currentUser
-                                                ? handleToggleLike
-                                                : undefined
-                                        }
-                                    />
-                                ))}
-                            </AnimatePresence>
-                            {nextCursor && (
-                                <button
-                                    type="button"
-                                    className="nav-pill load-more-btn"
-                                    onClick={handleLoadMore}
-                                    disabled={loadingMore}
-                                >
-                                    {loadingMore
-                                        ? "Loading..."
-                                        : "Load more posts"}
-                                </button>
-                            )}
-                        </>
-                    )}
-                </section>
+                <div className="profile-activity">
+                    <div className="profile-tabs" role="group" aria-label="Profile activity">
+                        <button
+                            type="button"
+                            className={`profile-tab ${activeTab === "posts" ? "active" : ""}`}
+                            aria-pressed={activeTab === "posts"}
+                            onClick={() => setActiveTab("posts")}
+                        >
+                            Posts
+                        </button>
+                        <button
+                            type="button"
+                            className={`profile-tab ${activeTab === "replies" ? "active" : ""}`}
+                            aria-pressed={activeTab === "replies"}
+                            onClick={() => setActiveTab("replies")}
+                        >
+                            Replies
+                        </button>
+                    </div>
+                    {activeTab === "posts"
+                        ? renderPostColumn({
+                              title: "Posts",
+                              items: posts,
+                              loading: postsLoading,
+                              cursor: nextCursor,
+                              loadingMore,
+                              section: "posts",
+                              emptyText: "No posts yet",
+                          })
+                        : renderPostColumn({
+                              title: "Replies",
+                              items: replies,
+                              loading: repliesLoading,
+                              cursor: replyNextCursor,
+                              loadingMore: loadingMoreReplies,
+                              section: "replies",
+                              emptyText: "No replies yet",
+                          })}
+                </div>
             )}
         </main>
     );

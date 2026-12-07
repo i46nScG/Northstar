@@ -1,11 +1,6 @@
 import { prisma } from "../config/prisma.js";
 
-export async function createNotification({
-    recipientId,
-    actorId,
-    type,
-    postId = null,
-}) {
+export async function createNotification({ recipientId, actorId, type, postId = null }) {
     if (!recipientId || !actorId || recipientId === actorId) {
         return;
     }

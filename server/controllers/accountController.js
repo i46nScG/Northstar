@@ -25,9 +25,7 @@ function saveSessionUser(req, res, user, message) {
     req.session.user = toSessionUser(user);
     req.session.save((error) => {
         if (error) {
-            return res
-                .status(500)
-                .json({ error: "Failed to save session." });
+            return res.status(500).json({ error: "Failed to save session." });
         }
         res.json({ user: req.session.user, message });
     });
@@ -75,9 +73,7 @@ export async function updateUsername(req, res, next) {
             select: { id: true },
         });
         if (existing) {
-            return res
-                .status(409)
-                .json({ error: "That username is already taken." });
+            return res.status(409).json({ error: "That username is already taken." });
         }
 
         const updated = await prisma.user.update({
@@ -89,9 +85,7 @@ export async function updateUsername(req, res, next) {
         saveSessionUser(req, res, updated, "Username updated.");
     } catch (error) {
         if (error?.code === "P2002") {
-            return res
-                .status(409)
-                .json({ error: "That username is already taken." });
+            return res.status(409).json({ error: "That username is already taken." });
         }
         next(error);
     }
@@ -110,9 +104,7 @@ export async function updateEmail(req, res, next) {
         });
 
         if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
-            return res
-                .status(401)
-                .json({ error: "Current password is incorrect." });
+            return res.status(401).json({ error: "Current password is incorrect." });
         }
 
         if (email === user.email) {
@@ -127,9 +119,7 @@ export async function updateEmail(req, res, next) {
             select: { id: true },
         });
         if (existing) {
-            return res
-                .status(409)
-                .json({ error: "An account with that email already exists." });
+            return res.status(409).json({ error: "An account with that email already exists." });
         }
 
         const updated = await prisma.user.update({
@@ -140,9 +130,7 @@ export async function updateEmail(req, res, next) {
         saveSessionUser(req, res, updated, "Email updated.");
     } catch (error) {
         if (error?.code === "P2002") {
-            return res
-                .status(409)
-                .json({ error: "An account with that email already exists." });
+            return res.status(409).json({ error: "An account with that email already exists." });
         }
         next(error);
     }
@@ -161,9 +149,7 @@ export async function updatePassword(req, res, next) {
         });
 
         if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
-            return res
-                .status(401)
-                .json({ error: "Current password is incorrect." });
+            return res.status(401).json({ error: "Current password is incorrect." });
         }
 
         const passwordHash = await bcrypt.hash(newPassword, 12);
@@ -203,9 +189,7 @@ export async function updatePrivacy(req, res, next) {
             req,
             res,
             updated,
-            updated.isPrivate
-                ? "Your account is now private."
-                : "Your account is now public.",
+            updated.isPrivate ? "Your account is now private." : "Your account is now public.",
         );
     } catch (error) {
         next(error);

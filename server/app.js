@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import session from "express-session";
 import helmet from "helmet";
@@ -17,6 +17,10 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..");
+
+dotenv.config({
+    path: process.env.NODE_ENV === "development" ? ".env.development" : ".env",
+});
 
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";

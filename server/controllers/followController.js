@@ -9,7 +9,9 @@ async function getFollowersCount(userId) {
 
 export async function followUser(req, res, next) {
     try {
-        const username = String(req.params.username || "").trim().toLowerCase();
+        const username = String(req.params.username || "")
+            .trim()
+            .toLowerCase();
         if (!username) {
             return res.status(400).json({ error: "Username is required." });
         }
@@ -25,9 +27,7 @@ export async function followUser(req, res, next) {
 
         const followerId = req.session.user.id;
         if (followerId === targetUser.id) {
-            return res
-                .status(400)
-                .json({ error: "You cannot follow yourself." });
+            return res.status(400).json({ error: "You cannot follow yourself." });
         }
 
         const existing = await prisma.follow.findUnique({
@@ -71,7 +71,9 @@ export async function followUser(req, res, next) {
 
 export async function unfollowUser(req, res, next) {
     try {
-        const username = String(req.params.username || "").trim().toLowerCase();
+        const username = String(req.params.username || "")
+            .trim()
+            .toLowerCase();
         if (!username) {
             return res.status(400).json({ error: "Username is required." });
         }
@@ -135,9 +137,7 @@ export async function acceptFollowRequest(req, res, next) {
         });
 
         if (!existing || existing.followingId !== req.session.user.id) {
-            return res
-                .status(404)
-                .json({ error: "Follow request not found." });
+            return res.status(404).json({ error: "Follow request not found." });
         }
 
         await prisma.follow.update({
@@ -159,9 +159,7 @@ export async function rejectFollowRequest(req, res, next) {
         });
 
         if (!existing || existing.followingId !== req.session.user.id) {
-            return res
-                .status(404)
-                .json({ error: "Follow request not found." });
+            return res.status(404).json({ error: "Follow request not found." });
         }
 
         await prisma.follow.delete({ where: { id: followId } });

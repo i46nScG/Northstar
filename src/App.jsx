@@ -1,21 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import {
-    Link,
-    Navigate,
-    Route,
-    Routes,
-    useLocation,
-    useNavigate,
-} from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as Label from "@radix-ui/react-label";
 import * as Separator from "@radix-ui/react-separator";
 import {
     ArrowRightIcon,
     BellIcon,
     CheckCircledIcon,
+    DotsHorizontalIcon,
     EnvelopeClosedIcon,
-    ExitIcon,
     GearIcon,
     HomeIcon,
     IdCardIcon,
@@ -23,7 +15,8 @@ import {
     MagnifyingGlassIcon,
     PersonIcon,
 } from "@radix-ui/react-icons";
-import { ThemeProvider, ThemeToggle } from "./context/ThemeContext";
+import { ThemeProvider } from "./context/ThemeContext";
+import PostComposer from "./components/PostComposer";
 import FeedPage from "./pages/FeedPage";
 import SettingsPage from "./pages/SettingsPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -31,12 +24,6 @@ import PostDetailPage from "./pages/PostDetailPage";
 import RequestsPage from "./pages/RequestsPage";
 import SearchPage from "./pages/SearchPage";
 import NotificationsPage from "./pages/NotificationsPage";
-
-const pageVariants = {
-    initial: { opacity: 0, y: 12, filter: "blur(4px)" },
-    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-    exit: { opacity: 0, y: -8, filter: "blur(3px)" },
-};
 
 async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -91,32 +78,11 @@ function Brand({ compact = false }) {
     );
 }
 
-function PageTransition({ children }) {
-    return (
-        <motion.div
-            variants={pageVariants}
-            initial="initial"
-            animate="animate"
-            transition={{
-                duration: 0.24,
-                ease: [0.22, 1, 0.36, 1],
-            }}
-        >
-            {children}
-        </motion.div>
-    );
+function PageContent({ children }) {
+    return children;
 }
 
-function Field({
-    id,
-    label,
-    type = "text",
-    placeholder,
-    value,
-    onChange,
-    autoComplete,
-    icon,
-}) {
+function Field({ id, label, type = "text", placeholder, value, onChange, autoComplete, icon }) {
     return (
         <div className="field">
             <Label.Root className="field-label" htmlFor={id}>
@@ -139,7 +105,7 @@ function Field({
     );
 }
 
-function AuthLayout({ children, mode }) {
+function AuthLayout({ children }) {
     return (
         <main className="auth-layout">
             <div className="auth-decoration">
@@ -151,10 +117,7 @@ function AuthLayout({ children, mode }) {
                     <div className="decoration-copy">
                         <span className="eyebrow">A CLEARER WAY FORWARD</span>
                         <h2>Everything starts with a simple step.</h2>
-                        <p>
-                            A quiet, focused space to manage your account and
-                            keep things moving.
-                        </p>
+                        <p>A quiet, focused space to manage your account and keep things moving.</p>
                     </div>
                     <div className="decoration-bottom">
                         <span className="decoration-line" />
@@ -167,25 +130,9 @@ function AuthLayout({ children, mode }) {
                 <div className="mobile-brand">
                     <Brand />
                 </div>
-                <AnimatePresence mode="wait">
-                    <motion.div
-                        key={mode}
-                        className="auth-content"
-                        variants={pageVariants}
-                        initial="initial"
-                        animate="animate"
-                        exit="exit"
-                        transition={{
-                            duration: 0.28,
-                            ease: [0.22, 1, 0.36, 1],
-                        }}
-                    >
-                        {children}
-                    </motion.div>
-                </AnimatePresence>
+                <div className="auth-content">{children}</div>
                 <p className="auth-legal">
-                    Protected account access <span>·</span> ©{" "}
-                    {new Date().getFullYear()} Northstar
+                    Protected account access <span>·</span> © {new Date().getFullYear()} Northstar
                 </p>
             </section>
         </main>
@@ -211,14 +158,12 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
     }
 
     return (
-        <AuthLayout mode={mode}>
+        <AuthLayout>
             <div className="form-heading">
                 <div className="form-icon">
                     <LockClosedIcon />
                 </div>
-                <span className="eyebrow">
-                    {isRegister ? "GET STARTED" : "YOUR ACCOUNT"}
-                </span>
+                <span className="eyebrow">{isRegister ? "GET STARTED" : "YOUR ACCOUNT"}</span>
                 <h1>{isRegister ? "Create your account" : "Welcome back."}</h1>
                 <p>
                     {isRegister
@@ -284,11 +229,7 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                         <Label.Root className="field-label" htmlFor="password">
                             Password
                         </Label.Root>
-                        {!isRegister && (
-                            <span className="field-hint">
-                                Your account password
-                            </span>
-                        )}
+                        {!isRegister && <span className="field-hint">Your account password</span>}
                     </div>
                     <div className="input-wrap">
                         <span className="input-icon">
@@ -299,17 +240,11 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                             name="password"
                             type={showPassword ? "text" : "password"}
                             value={password}
-                            onChange={(event) =>
-                                setPassword(event.target.value)
-                            }
+                            onChange={(event) => setPassword(event.target.value)}
                             placeholder={
-                                isRegister
-                                    ? "At least 8 characters"
-                                    : "Enter your password"
+                                isRegister ? "At least 8 characters" : "Enter your password"
                             }
-                            autoComplete={
-                                isRegister ? "new-password" : "current-password"
-                            }
+                            autoComplete={isRegister ? "new-password" : "current-password"}
                             minLength={isRegister ? 8 : undefined}
                             maxLength={72}
                             required
@@ -317,40 +252,29 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                         <button
                             className="show-password"
                             type="button"
-                            onClick={() =>
-                                setShowPassword((current) => !current)
-                            }
-                            aria-label={
-                                showPassword ? "Hide password" : "Show password"
-                            }
+                            onClick={() => setShowPassword((current) => !current)}
+                            aria-label={showPassword ? "Hide password" : "Show password"}
                         >
                             {showPassword ? "Hide" : "Show"}
                         </button>
                     </div>
                     {isRegister && (
                         <span className="field-helper">
-                            Use 8–72 characters. Usernames are lowercase only
-                            (a-z, 0-9, _).
+                            Use 8–72 characters. Usernames are lowercase only (a-z, 0-9, _).
                         </span>
                     )}
                 </div>
 
-                <motion.button
+                <button
                     className="submit-button"
                     type="submit"
                     disabled={loading}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.985 }}
                 >
                     <span>
-                        {loading
-                            ? "Please wait..."
-                            : isRegister
-                              ? "Create account"
-                              : "Sign in"}
+                        {loading ? "Please wait..." : isRegister ? "Create account" : "Sign in"}
                     </span>
                     {!loading && <ArrowRightIcon />}
-                </motion.button>
+                </button>
             </form>
 
             <Separator.Root className="separator" decorative />
@@ -364,92 +288,320 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
     );
 }
 
-function Topbar({ user, onLogout, loading, unreadCount = 0 }) {
+function ProfilePopup({ user, onLogout, loading, onClose }) {
+    return (
+        <div className="account-popover">
+            <div className="account-popover-user">
+                <div className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+                <div>
+                    <strong>{user.displayName}</strong>
+                    <span>@{user.username}</span>
+                </div>
+            </div>
+            <button
+                type="button"
+                className="account-logout"
+                disabled={loading}
+                onClick={() => {
+                    onClose();
+                    onLogout();
+                }}
+            >
+                {loading ? "Signing out..." : `Log out @${user.username}`}
+            </button>
+        </div>
+    );
+}
+
+function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
     const location = useLocation();
+    const navigate = useNavigate();
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+    const [postComposerOpen, setPostComposerOpen] = useState(false);
+    const [mobileNavCollapsed, setMobileNavCollapsed] = useState(false);
+    const desktopAccountRef = useRef(null);
+    const mobileAccountRef = useRef(null);
+
+    useEffect(() => {
+        let lastScrollY = window.scrollY;
+        function handleScroll() {
+            const currentScrollY = window.scrollY;
+            if (currentScrollY < 20) {
+                setMobileNavCollapsed(false);
+            } else if (currentScrollY > lastScrollY) {
+                setMobileNavCollapsed(true);
+            }
+            lastScrollY = currentScrollY;
+        }
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    useEffect(() => {
+        setProfileMenuOpen(false);
+        setPostComposerOpen(false);
+        setMobileNavCollapsed(false);
+    }, [location.pathname]);
+
+    useEffect(() => {
+        if (!postComposerOpen) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape") setPostComposerOpen(false);
+        }
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [postComposerOpen]);
+
+    useEffect(() => {
+        if (!profileMenuOpen) return undefined;
+
+        function handlePointerDown(event) {
+            const inDesktopMenu = desktopAccountRef.current?.contains(event.target);
+            const inMobileMenu = mobileAccountRef.current?.contains(event.target);
+            if (!inDesktopMenu && !inMobileMenu) setProfileMenuOpen(false);
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape") setProfileMenuOpen(false);
+        }
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [profileMenuOpen]);
+
+    const navItems = user
+        ? [
+              { to: "/home", label: "Home", icon: <HomeIcon /> },
+              { to: "/search", label: "Explore", icon: <MagnifyingGlassIcon /> },
+              {
+                  to: "/notifications",
+                  label: "Notifications",
+                  icon: <BellIcon />,
+                  badge: unreadCount,
+              },
+              {
+                  to: `/user/${user.username}`,
+                  label: "Profile",
+                  icon: <PersonIcon />,
+              },
+              { to: "/settings", label: "Settings", icon: <GearIcon /> },
+          ]
+        : [
+              { to: "/search", label: "Explore", icon: <MagnifyingGlassIcon /> },
+              { to: "/login", label: "Sign in", icon: <PersonIcon /> },
+          ];
+
+    function isActive(item) {
+        return (
+            location.pathname === item.to ||
+            (item.label === "Profile" && location.pathname.startsWith("/user/")) ||
+            (item.to === "/notifications" && location.pathname === "/requests")
+        );
+    }
+
+    function handleMobileHomeClick(event) {
+        if (mobileNavCollapsed) {
+            event.preventDefault();
+            setMobileNavCollapsed(false);
+        } else if (location.pathname === "/home") {
+            event.preventDefault();
+            window.scrollTo(0, 0);
+        }
+    }
+
+    async function handleModalPost(content) {
+        await onCreatePost(content);
+        setPostComposerOpen(false);
+        if (location.pathname !== "/home") navigate("/home");
+    }
+
+    function openPostComposer() {
+        setProfileMenuOpen(false);
+        setPostComposerOpen(true);
+    }
+
+    function renderProfilePopup() {
+        return (
+            <ProfilePopup
+                user={user}
+                onLogout={onLogout}
+                loading={loading}
+                onClose={() => setProfileMenuOpen(false)}
+            />
+        );
+    }
 
     return (
-        <header className="topbar">
-            <Link to={user ? "/home" : "/login"} style={{ textDecoration: "none" }}>
-                <Brand compact />
-            </Link>
-            <div className="topbar-right">
-                {user ? (
-                    <nav className="topbar-nav">
+        <>
+            <aside className="sidebar-nav">
+                <Link to={user ? "/home" : "/login"} className="sidebar-brand">
+                    <Brand compact />
+                </Link>
+                <nav className="sidebar-links" aria-label="Main navigation">
+                    {navItems.map((item) => (
                         <Link
-                            to="/home"
-                            className={`nav-pill ${
-                                location.pathname === "/home" ? "active" : ""
-                            }`}
+                            key={item.to}
+                            to={item.to}
+                            className={`sidebar-link ${isActive(item) ? "active" : ""}`}
+                            aria-current={isActive(item) ? "page" : undefined}
                         >
-                            <HomeIcon />
-                            <span>Feed</span>
-                        </Link>
-                        <Link
-                            to="/search"
-                            className={`nav-pill ${
-                                location.pathname === "/search" ? "active" : ""
-                            }`}
-                        >
-                            <MagnifyingGlassIcon />
-                            <span>Search</span>
-                        </Link>
-                        <Link
-                            to="/notifications"
-                            className={`nav-pill ${
-                                location.pathname === "/notifications" ||
-                                location.pathname === "/requests"
-                                    ? "active"
-                                    : ""
-                            }`}
-                        >
-                            <BellIcon />
-                            <span>Alerts</span>
-                            {unreadCount > 0 && (
+                            {item.icon}
+                            <span>{item.label}</span>
+                            {item.badge > 0 && (
                                 <span className="notif-badge">
-                                    {unreadCount > 99 ? "99+" : unreadCount}
+                                    {item.badge > 99 ? "99+" : item.badge}
                                 </span>
                             )}
                         </Link>
-                        <Link
-                            to={`/user/${user.username}`}
-                            className={`nav-pill ${
-                                location.pathname === `/user/${user.username}`
-                                    ? "active"
-                                    : ""
-                            }`}
-                        >
-                            <PersonIcon />
-                            <span>@{user.username}</span>
-                        </Link>
-                        <Link
-                            to="/settings"
-                            className={`nav-pill ${
-                                location.pathname === "/settings" ? "active" : ""
-                            }`}
-                        >
-                            <GearIcon />
-                            <span>Settings</span>
-                        </Link>
-                        <ThemeToggle />
+                    ))}
+                </nav>
+                {user && (
+                    <>
                         <button
-                            className="logout-button"
-                            onClick={onLogout}
-                            disabled={loading}
+                            type="button"
+                            className="sidebar-compose-button"
+                            onClick={openPostComposer}
                         >
-                            <ExitIcon />
-                            <span>{loading ? "Signing out..." : "Sign out"}</span>
+                            Post
                         </button>
-                    </nav>
-                ) : (
-                    <nav className="topbar-nav">
-                        <ThemeToggle />
-                        <Link to="/login" className="nav-pill">
-                            Sign in
-                        </Link>
-                    </nav>
+                        <div className="sidebar-account" ref={desktopAccountRef}>
+                            <button
+                                type="button"
+                                className="sidebar-profile-button"
+                                aria-haspopup="true"
+                                aria-expanded={profileMenuOpen}
+                                onClick={() => setProfileMenuOpen((open) => !open)}
+                            >
+                                <div className="avatar">
+                                    {user.displayName.slice(0, 1).toUpperCase()}
+                                </div>
+                                <span className="sidebar-profile-copy">
+                                    <strong>{user.displayName}</strong>
+                                    <small>@{user.username}</small>
+                                </span>
+                                <DotsHorizontalIcon />
+                            </button>
+                            {profileMenuOpen && renderProfilePopup()}
+                        </div>
+                    </>
                 )}
-            </div>
-        </header>
+            </aside>
+
+            <header className="mobile-header">
+                {user ? (
+                    <div className="mobile-account" ref={mobileAccountRef}>
+                        <button
+                            type="button"
+                            className="mobile-account-button"
+                            aria-label="Open profile menu"
+                            aria-haspopup="true"
+                            aria-expanded={profileMenuOpen}
+                            onClick={() => setProfileMenuOpen((open) => !open)}
+                        >
+                            <div className="avatar">
+                                {user.displayName.slice(0, 1).toUpperCase()}
+                            </div>
+                        </button>
+                        {profileMenuOpen && renderProfilePopup()}
+                    </div>
+                ) : (
+                    <Link to="/login" className="mobile-sign-in">
+                        Sign in
+                    </Link>
+                )}
+                <Link to={user ? "/home" : "/login"} className="mobile-brand">
+                    <Brand compact />
+                </Link>
+                {user ? (
+                    <button
+                        type="button"
+                        className="mobile-post-button"
+                        onClick={openPostComposer}
+                    >
+                        Post
+                    </button>
+                ) : (
+                    <span className="mobile-header-spacer" aria-hidden="true" />
+                )}
+            </header>
+
+            <nav
+                className="mobile-nav"
+                data-collapsed={mobileNavCollapsed}
+                aria-label="Mobile navigation"
+            >
+                <Link
+                    to={user ? "/home" : "/login"}
+                    className={`mobile-nav-item home ${location.pathname === "/home" ? "active" : ""}`}
+                    aria-label="Home"
+                    aria-expanded={!mobileNavCollapsed}
+                    onClick={handleMobileHomeClick}
+                >
+                    <HomeIcon />
+                </Link>
+                {navItems
+                    .filter((item) => item.to !== "/home")
+                    .map((item) => (
+                        <Link
+                            key={item.to}
+                            to={item.to}
+                            className={`mobile-nav-item ${isActive(item) ? "active" : ""}`}
+                            aria-label={item.label}
+                            aria-hidden={mobileNavCollapsed}
+                            tabIndex={mobileNavCollapsed ? -1 : 0}
+                        >
+                            {item.icon}
+                            {item.badge > 0 && <span className="mobile-nav-badge" />}
+                        </Link>
+                    ))}
+            </nav>
+            {postComposerOpen && (
+                    <div
+                        className="post-modal-backdrop"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) setPostComposerOpen(false);
+                        }}
+                    >
+                        <section
+                            className="post-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="post-modal-title"
+                        >
+                            <header className="post-modal-header">
+                                <button
+                                    type="button"
+                                    className="post-modal-close"
+                                    onClick={() => setPostComposerOpen(false)}
+                                >
+                                    Close
+                                </button>
+                                <h2 id="post-modal-title">Create a post</h2>
+                            </header>
+                            <PostComposer
+                                user={user}
+                                onCreatePost={handleModalPost}
+                                placeholder="What's happening?"
+                                autoFocus
+                                variant="modal"
+                            />
+                        </section>
+                    </div>
+            )}
+        </>
     );
 }
 
@@ -463,11 +615,11 @@ function App() {
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const [unreadCount, setUnreadCount] = useState(0);
+    const [createdPost, setCreatedPost] = useState(null);
 
     useEffect(() => {
         const pageTitle = getPageTitle(location.pathname);
-        document.title =
-            pageTitle === "Northstar" ? pageTitle : `${pageTitle} | Northstar`;
+        document.title = pageTitle === "Northstar" ? pageTitle : `${pageTitle} | Northstar`;
     }, [location.pathname]);
 
     const refreshCsrf = useCallback(async () => {
@@ -513,10 +665,7 @@ function App() {
                 setCsrfToken(csrf.csrfToken);
                 setUser(auth.user);
             } catch {
-                if (active)
-                    setError(
-                        "Unable to connect to the server. Please refresh the page.",
-                    );
+                if (active) setError("Unable to connect to the server. Please refresh the page.");
             } finally {
                 if (active) setLoading(false);
             }
@@ -598,6 +747,7 @@ function App() {
             });
             setUser(null);
             setCsrfToken("");
+            setCreatedPost(null);
             navigate("/login", { replace: true });
             await refreshCsrf();
         } catch (err) {
@@ -621,29 +771,33 @@ function App() {
         [csrfToken, refreshCsrf],
     );
 
+    const handleCreatePost = useCallback(
+        async (content) => {
+            const data = await apiRequest("/api/posts", {
+                method: "POST",
+                body: JSON.stringify({ content }),
+            });
+            setCreatedPost(data.post);
+            return data.post;
+        },
+        [apiRequest],
+    );
+
     if (loading) {
         return (
-            <MotionConfig reducedMotion="user">
-                <div className="loading-screen">
-                    <motion.div
-                        className="loading-mark"
-                        animate={{ rotate: 360 }}
-                        transition={{
-                            duration: 1.5,
-                            repeat: Infinity,
-                            ease: "linear",
-                        }}
-                    />
-                    <span>Preparing your workspace</span>
+            <div className="loading-screen" role="status" aria-label="Preparing workspace">
+                <div className="loading-screen-skeleton" aria-hidden="true">
+                    <span className="skeleton loading-screen-mark" />
+                    <span className="skeleton loading-screen-line" />
+                    <span className="skeleton loading-screen-line short" />
                 </div>
-            </MotionConfig>
+            </div>
         );
     }
 
     return (
-        <MotionConfig reducedMotion="user">
-            <ThemeProvider>
-                <Routes>
+        <ThemeProvider>
+            <Routes>
                     <Route
                         path="/login"
                         element={
@@ -652,9 +806,7 @@ function App() {
                             ) : (
                                 <AuthForm
                                     mode="login"
-                                    onSubmit={(values) =>
-                                        handleAuth(values, "login")
-                                    }
+                                    onSubmit={(values) => handleAuth(values, "login")}
                                     loading={submitting}
                                     error={error}
                                     notice={notice}
@@ -671,9 +823,7 @@ function App() {
                             ) : (
                                 <AuthForm
                                     mode="register"
-                                    onSubmit={(values) =>
-                                        handleAuth(values, "register")
-                                    }
+                                    onSubmit={(values) => handleAuth(values, "register")}
                                     loading={submitting}
                                     error={error}
                                     notice=""
@@ -690,15 +840,18 @@ function App() {
                                     <Topbar
                                         user={user}
                                         onLogout={handleLogout}
+                                        onCreatePost={handleCreatePost}
                                         loading={submitting}
                                         unreadCount={unreadCount}
                                     />
-                                    <PageTransition key={location.pathname}>
+                                    <PageContent key={location.pathname}>
                                         <FeedPage
                                             user={user}
                                             apiRequest={apiRequest}
+                                            createdPost={createdPost}
+                                            onCreatePost={handleCreatePost}
                                         />
-                                    </PageTransition>
+                                    </PageContent>
                                 </div>
                             ) : (
                                 <Navigate to="/login" replace />
@@ -712,15 +865,13 @@ function App() {
                                 <Topbar
                                     user={user}
                                     onLogout={handleLogout}
+                                    onCreatePost={handleCreatePost}
                                     loading={submitting}
                                     unreadCount={unreadCount}
                                 />
-                                <PageTransition key={location.pathname}>
-                                    <SearchPage
-                                        currentUser={user}
-                                        apiRequest={apiRequest}
-                                    />
-                                </PageTransition>
+                                <PageContent key={location.pathname}>
+                                    <SearchPage currentUser={user} apiRequest={apiRequest} />
+                                </PageContent>
                             </div>
                         }
                     />
@@ -732,15 +883,16 @@ function App() {
                                     <Topbar
                                         user={user}
                                         onLogout={handleLogout}
+                                        onCreatePost={handleCreatePost}
                                         loading={submitting}
                                         unreadCount={unreadCount}
                                     />
-                                    <PageTransition key={location.pathname}>
+                                    <PageContent key={location.pathname}>
                                         <NotificationsPage
                                             apiRequest={apiRequest}
                                             onUnreadChange={setUnreadCount}
                                         />
-                                    </PageTransition>
+                                    </PageContent>
                                 </div>
                             ) : (
                                 <Navigate to="/login" replace />
@@ -749,9 +901,7 @@ function App() {
                     />
                     <Route
                         path="/admin"
-                        element={
-                            <Navigate to={user ? "/home" : "/login"} replace />
-                        }
+                        element={<Navigate to={user ? "/home" : "/login"} replace />}
                     />
                     <Route
                         path="/settings"
@@ -761,16 +911,17 @@ function App() {
                                     <Topbar
                                         user={user}
                                         onLogout={handleLogout}
+                                        onCreatePost={handleCreatePost}
                                         loading={submitting}
                                         unreadCount={unreadCount}
                                     />
-                                    <PageTransition key={location.pathname}>
+                                    <PageContent key={location.pathname}>
                                         <SettingsPage
                                             user={user}
                                             onUserUpdate={setUser}
                                             apiRequest={apiRequest}
                                         />
-                                    </PageTransition>
+                                    </PageContent>
                                 </div>
                             ) : (
                                 <Navigate to="/login" replace />
@@ -784,15 +935,13 @@ function App() {
                                 <Topbar
                                     user={user}
                                     onLogout={handleLogout}
+                                    onCreatePost={handleCreatePost}
                                     loading={submitting}
                                     unreadCount={unreadCount}
                                 />
-                                <PageTransition key={location.pathname}>
-                                    <ProfilePage
-                                        currentUser={user}
-                                        apiRequest={apiRequest}
-                                    />
-                                </PageTransition>
+                                <PageContent key={location.pathname}>
+                                    <ProfilePage currentUser={user} apiRequest={apiRequest} />
+                                </PageContent>
                             </div>
                         }
                     />
@@ -803,15 +952,13 @@ function App() {
                                 <Topbar
                                     user={user}
                                     onLogout={handleLogout}
+                                    onCreatePost={handleCreatePost}
                                     loading={submitting}
                                     unreadCount={unreadCount}
                                 />
-                                <PageTransition key={location.pathname}>
-                                    <PostDetailPage
-                                        currentUser={user}
-                                        apiRequest={apiRequest}
-                                    />
-                                </PageTransition>
+                                <PageContent key={location.pathname}>
+                                    <PostDetailPage currentUser={user} apiRequest={apiRequest} />
+                                </PageContent>
                             </div>
                         }
                     />
@@ -823,27 +970,22 @@ function App() {
                                     <Topbar
                                         user={user}
                                         onLogout={handleLogout}
+                                        onCreatePost={handleCreatePost}
                                         loading={submitting}
                                         unreadCount={unreadCount}
                                     />
-                                    <PageTransition key={location.pathname}>
+                                    <PageContent key={location.pathname}>
                                         <RequestsPage apiRequest={apiRequest} />
-                                    </PageTransition>
+                                    </PageContent>
                                 </div>
                             ) : (
                                 <Navigate to="/login" replace />
                             )
                         }
                     />
-                    <Route
-                        path="*"
-                        element={
-                            <Navigate to={user ? "/home" : "/login"} replace />
-                        }
-                    />
-                </Routes>
-            </ThemeProvider>
-        </MotionConfig>
+                    <Route path="*" element={<Navigate to={user ? "/home" : "/login"} replace />} />
+            </Routes>
+        </ThemeProvider>
     );
 }
 

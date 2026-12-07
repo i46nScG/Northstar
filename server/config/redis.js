@@ -34,11 +34,7 @@ export class UpstashSessionStore extends session.Store {
             if (ttlSeconds <= 0) {
                 await redis.del(`react-auth:session:${sid}`);
             } else {
-                await redis.set(
-                    `react-auth:session:${sid}`,
-                    sessionData,
-                    { ex: ttlSeconds },
-                );
+                await redis.set(`react-auth:session:${sid}`, sessionData, { ex: ttlSeconds });
             }
 
             callback?.(null);

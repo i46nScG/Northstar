@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { RequestsSkeleton } from "../components/Skeletons";
 
 export default function RequestsPage({ apiRequest }) {
     const [requests, setRequests] = useState([]);
@@ -39,15 +39,13 @@ export default function RequestsPage({ apiRequest }) {
         setBusyId(followId);
         try {
             if (action === "accept") {
-                await apiRequest(
-                    `/api/follows/requests/${encodeURIComponent(followId)}/accept`,
-                    { method: "POST" },
-                );
+                await apiRequest(`/api/follows/requests/${encodeURIComponent(followId)}/accept`, {
+                    method: "POST",
+                });
             } else {
-                await apiRequest(
-                    `/api/follows/requests/${encodeURIComponent(followId)}`,
-                    { method: "DELETE" },
-                );
+                await apiRequest(`/api/follows/requests/${encodeURIComponent(followId)}`, {
+                    method: "DELETE",
+                });
             }
             setRequests((prev) => prev.filter((item) => item.id !== followId));
         } catch (err) {
@@ -73,72 +71,56 @@ export default function RequestsPage({ apiRequest }) {
             )}
 
             {loading ? (
-                <div className="settings-card">Loading requests...</div>
+                <RequestsSkeleton />
             ) : requests.length === 0 ? (
                 <div className="private-lock-card">
                     <h3>No pending requests</h3>
                     <p>
-                        When someone requests to follow your private account,
-                        they&apos;ll appear here.
+                        When someone requests to follow your private account, they&apos;ll appear
+                        here.
                     </p>
                 </div>
             ) : (
                 <div className="settings-stack">
-                    <AnimatePresence initial={false}>
-                        {requests.map((req) => (
-                            <motion.div
-                                key={req.id}
-                                className="settings-card request-row"
-                                layout
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, x: -12 }}
-                                transition={{ duration: 0.18 }}
-                            >
-                                <div className="profile-identity">
-                                    <div className="avatar">
-                                        {req.follower.displayName
-                                            .slice(0, 1)
-                                            .toUpperCase()}
-                                    </div>
-                                    <div>
-                                        <Link
-                                            to={`/user/${req.follower.username}`}
-                                            className="post-display-name"
-                                        >
-                                            {req.follower.displayName}
-                                        </Link>
-                                        <div className="post-username">
-                                            @{req.follower.username}
-                                        </div>
+                    {requests.map((req) => (
+                        <div key={req.id} className="settings-card request-row">
+                            <div className="profile-identity">
+                                <div className="avatar">
+                                    {req.follower.displayName.slice(0, 1).toUpperCase()}
+                                </div>
+                                <div>
+                                    <Link
+                                        to={`/user/${req.follower.username}`}
+                                        className="post-display-name"
+                                    >
+                                        {req.follower.displayName}
+                                    </Link>
+                                    <div className="post-username">
+                                        @{req.follower.username}
                                     </div>
                                 </div>
+                            </div>
 
-                                <div className="request-actions">
-                                    <button
-                                        type="button"
-                                        className="btn-primary"
-                                        disabled={busyId === req.id}
-                                        onClick={() =>
-                                            handleAction(req.id, "accept")
-                                        }
-                                    >
-                                        Accept
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="nav-pill"
-                                        disabled={busyId === req.id}
-                                        onClick={() =>
-                                            handleAction(req.id, "reject")
-                                        }
-                                    >
-                                        Decline
-                                    </button>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </AnimatePresence>
+                            <div className="request-actions">
+                                <button
+                                    type="button"
+                                    className="btn-primary"
+                                    disabled={busyId === req.id}
+                                    onClick={() => handleAction(req.id, "accept")}
+                                >
+                                    Accept
+                                </button>
+                                <button
+                                    type="button"
+                                    className="nav-pill"
+                                    disabled={busyId === req.id}
+                                    onClick={() => handleAction(req.id, "reject")}
+                                >
+                                    Decline
+                                </button>
+                            </div>
+                        </div>
+                    ))}
                 </div>
             )}
         </main>

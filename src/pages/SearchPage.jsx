@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
+import { SearchSkeleton } from "../components/Skeletons";
 
 export default function SearchPage({ currentUser, apiRequest }) {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -30,10 +30,9 @@ export default function SearchPage({ currentUser, apiRequest }) {
         setLoading(true);
         setError("");
 
-        fetch(
-            `/api/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(activeType)}`,
-            { credentials: "same-origin" },
-        )
+        fetch(`/api/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(activeType)}`, {
+            credentials: "same-origin",
+        })
             .then(async (res) => {
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok) {
@@ -81,10 +80,7 @@ export default function SearchPage({ currentUser, apiRequest }) {
     async function handleToggleLike(post) {
         if (!currentUser || !apiRequest) return;
         const method = post.isLiked ? "DELETE" : "POST";
-        const data = await apiRequest(
-            `/api/posts/${encodeURIComponent(post.id)}/like`,
-            { method },
-        );
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(post.id)}/like`, { method });
         setResults((prev) => ({
             ...prev,
             posts: prev.posts.map((item) =>
@@ -158,85 +154,59 @@ export default function SearchPage({ currentUser, apiRequest }) {
                     <p>Find people by username or display name, or search text posts.</p>
                 </div>
             ) : loading ? (
-                <div className="settings-card" style={{ marginTop: 20 }}>
-                    Searching...
-                </div>
+                <SearchSkeleton type={type} />
             ) : (
                 <div className="settings-stack" style={{ marginTop: 20 }}>
-                    {(type === "all" || type === "users") &&
-                        results.users.length > 0 && (
-                            <section className="settings-stack">
-                                <span className="eyebrow">USERS</span>
-                                <AnimatePresence initial={false}>
-                                    {results.users.map((u) => (
-                                        <motion.div
-                                            key={u.id}
-                                            layout
-                                            initial={{ opacity: 0, y: 8 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: -6 }}
-                                            transition={{ duration: 0.18 }}
-                                        >
-                                            <Link
-                                                to={`/user/${u.username}`}
-                                                className="settings-card user-result-card"
-                                            >
-                                                <div className="profile-identity">
-                                                    <div className="avatar">
-                                                        {u.displayName
-                                                            .slice(0, 1)
-                                                            .toUpperCase()}
-                                                    </div>
-                                                    <div>
-                                                        <div className="post-display-name">
-                                                            {u.displayName}
-                                                        </div>
-                                                        <div className="post-username">
-                                                            @{u.username}
-                                                        </div>
-                                                        {u.bio && (
-                                                            <p className="user-result-bio">
-                                                                {u.bio}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <span className="detail-badge">
-                                                    {u.isPrivate
-                                                        ? "Private"
-                                                        : "Public"}
-                                                </span>
-                                            </Link>
-                                        </motion.div>
-                                    ))}
-                                </AnimatePresence>
-                            </section>
-                        )}
+                    {(type === "all" || type === "users") && results.users.length > 0 && (
+                        <section className="settings-stack">
+                            <span className="eyebrow">USERS</span>
+                            {results.users.map((u) => (
+                                <Link
+                                    key={u.id}
+                                    to={`/user/${u.username}`}
+                                    className="settings-card user-result-card"
+                                >
+                                    <div className="profile-identity">
+                                        <div className="avatar">
+                                            {u.displayName.slice(0, 1).toUpperCase()}
+                                        </div>
+                                        <div>
+                                            <div className="post-display-name">
+                                                {u.displayName}
+                                            </div>
+                                            <div className="post-username">
+                                                @{u.username}
+                                            </div>
+                                            {u.bio && (
+                                                <p className="user-result-bio">{u.bio}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <span className="detail-badge">
+                                        {u.isPrivate ? "Private" : "Public"}
+                                    </span>
+                                </Link>
+                            ))}
+                        </section>
+                    )}
 
-                    {(type === "all" || type === "posts") &&
-                        results.posts.length > 0 && (
-                            <section className="settings-stack">
-                                <span className="eyebrow">POSTS</span>
-                                <AnimatePresence initial={false}>
-                                    {results.posts.map((post) => (
-                                        <PostCard
-                                            key={post.id}
-                                            post={post}
-                                            onDelete={
-                                                currentUser && post.isOwner
-                                                    ? handleDeletePost
-                                                    : undefined
-                                            }
-                                            onToggleLike={
-                                                currentUser
-                                                    ? handleToggleLike
-                                                    : undefined
-                                            }
-                                        />
-                                    ))}
-                                </AnimatePresence>
-                            </section>
-                        )}
+                    {(type === "all" || type === "posts") && results.posts.length > 0 && (
+                        <section className="settings-stack">
+                            <span className="eyebrow">POSTS</span>
+                            {results.posts.map((post) => (
+                                <PostCard
+                                    key={post.id}
+                                    post={post}
+                                    onDelete={
+                                        currentUser && post.isOwner
+                                            ? handleDeletePost
+                                            : undefined
+                                    }
+                                    onToggleLike={currentUser ? handleToggleLike : undefined}
+                                />
+                            ))}
+                        </section>
+                    )}
 
                     {results.users.length === 0 && results.posts.length === 0 && (
                         <div className="private-lock-card">

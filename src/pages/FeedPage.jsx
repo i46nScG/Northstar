@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence } from "framer-motion";
 import PostComposer from "../components/PostComposer";
 import PostCard from "../components/PostCard";
+import { PostSkeleton } from "../components/Skeletons";
 
-export default function FeedPage({ user, apiRequest }) {
+export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }) {
     const [posts, setPosts] = useState([]);
     const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -11,9 +11,7 @@ export default function FeedPage({ user, apiRequest }) {
     const [error, setError] = useState("");
 
     const loadFeed = useCallback(async (cursor = null) => {
-        const query = cursor
-            ? `?cursor=${encodeURIComponent(cursor)}&limit=20`
-            : "?limit=20";
+        const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=20` : "?limit=20";
         const res = await fetch(`/api/posts${query}`, {
             credentials: "same-origin",
         });
@@ -32,7 +30,11 @@ export default function FeedPage({ user, apiRequest }) {
         loadFeed()
             .then((data) => {
                 if (!active) return;
-                setPosts(data.posts);
+                setPosts((currentPosts) => {
+                    const fetchedIds = new Set(data.posts.map((post) => post.id));
+                    const newlyCreated = currentPosts.filter((post) => !fetchedIds.has(post.id));
+                    return [...newlyCreated, ...data.posts];
+                });
                 setNextCursor(data.nextCursor);
             })
             .catch((err) => {
@@ -47,13 +49,13 @@ export default function FeedPage({ user, apiRequest }) {
         };
     }, [loadFeed]);
 
-    async function handleCreatePost(content) {
-        const data = await apiRequest("/api/posts", {
-            method: "POST",
-            body: JSON.stringify({ content }),
-        });
-        setPosts((prev) => [data.post, ...prev]);
-    }
+    useEffect(() => {
+        if (!createdPost) return;
+        setPosts((prev) => [
+            createdPost,
+            ...prev.filter((post) => post.id !== createdPost.id),
+        ]);
+    }, [createdPost]);
 
     async function handleDeletePost(postId) {
         await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
@@ -64,10 +66,7 @@ export default function FeedPage({ user, apiRequest }) {
 
     async function handleToggleLike(post) {
         const method = post.isLiked ? "DELETE" : "POST";
-        const data = await apiRequest(
-            `/api/posts/${encodeURIComponent(post.id)}/like`,
-            { method },
-        );
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(post.id)}/like`, { method });
         setPosts((prev) =>
             prev.map((item) =>
                 item.id === post.id
@@ -100,7 +99,7 @@ export default function FeedPage({ user, apiRequest }) {
                 </div>
             </div>
 
-            <PostComposer user={user} onCreatePost={handleCreatePost} />
+            <PostComposer user={user} onCreatePost={onCreatePost} />
 
             {error && (
                 <div className="notice notice-error" style={{ marginTop: 16 }}>
@@ -110,7 +109,9 @@ export default function FeedPage({ user, apiRequest }) {
 
             <section className="feed-list">
                 {loading ? (
-                    <div className="settings-card">Loading posts...</div>
+                    <div className="feed-list skeleton-post-list" role="status" aria-label="Loading posts">
+                        <PostSkeleton />
+                    </div>
                 ) : posts.length === 0 ? (
                     <div className="private-lock-card">
                         <h3>No posts yet</h3>
@@ -118,25 +119,32 @@ export default function FeedPage({ user, apiRequest }) {
                     </div>
                 ) : (
                     <>
-                        <AnimatePresence initial={false}>
-                            {posts.map((post) => (
-                                <PostCard
-                                    key={post.id}
-                                    post={post}
-                                    onDelete={handleDeletePost}
-                                    onToggleLike={handleToggleLike}
-                                />
-                            ))}
-                        </AnimatePresence>
+                        {posts.map((post) => (
+                            <PostCard
+                                key={post.id}
+                                post={post}
+                                onDelete={handleDeletePost}
+                                onToggleLike={handleToggleLike}
+                            />
+                        ))}
                         {nextCursor && (
-                            <button
-                                type="button"
-                                className="nav-pill load-more-btn"
-                                onClick={handleLoadMore}
-                                disabled={loadingMore}
-                            >
-                                {loadingMore ? "Loading..." : "Load more posts"}
-                            </button>
+                            loadingMore ? (
+                                <div
+                                    className="feed-list skeleton-post-list"
+                                    role="status"
+                                    aria-label="Loading more posts"
+                                >
+                                    <PostSkeleton count={2} />
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="nav-pill load-more-btn"
+                                    onClick={handleLoadMore}
+                                >
+                                    Load more posts
+                                </button>
+                            )
                         )}
                     </>
                 )}
