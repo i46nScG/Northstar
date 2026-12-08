@@ -10,6 +10,7 @@ import { createPostSchema, formatZodError } from "../utils/validation.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
+const FEED_CANDIDATE_LIMIT = 250;
 
 function parseLimit(rawLimit) {
     const parsed = Number.parseInt(String(rawLimit ?? DEFAULT_LIMIT), 10);
@@ -53,7 +54,7 @@ export async function getHomeFeed(req, res, next) {
             }
         }
 
-        const posts = await prisma.post.findMany({
+        const candidates = await prisma.post.findMany({
             where: {
                 parentId: null,
                 OR: [
@@ -76,13 +77,51 @@ export async function getHomeFeed(req, res, next) {
                 ],
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take: limit + 1,
-            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+            take: FEED_CANDIDATE_LIMIT,
             select: buildPostSelect(viewerId),
         });
 
-        const hasMore = posts.length > limit;
-        const items = hasMore ? posts.slice(0, limit) : posts;
+        const followedAuthorIds = viewerId
+            ? new Set(
+                  (
+                      await prisma.follow.findMany({
+                          where: {
+                              followerId: viewerId,
+                              followingId: {
+                                  in: [...new Set(candidates.map((post) => post.authorId))],
+                              },
+                              status: "ACCEPTED",
+                          },
+                          select: { followingId: true },
+                      })
+                  ).map((follow) => follow.followingId),
+              )
+            : new Set();
+        const now = Date.now();
+        const rankedPosts = candidates
+            .map((post) => {
+                const ageInHours = (now - post.createdAt.getTime()) / (1000 * 60 * 60);
+                const followBoost = followedAuthorIds.has(post.authorId) ? 5 : 0;
+                const score =
+                    (post._count.likes * 1.5 + post._count.replies * 3 + followBoost + 1) /
+                    Math.pow(ageInHours + 2, 1.6);
+
+                return { post, score };
+            })
+            .sort(
+                (left, right) =>
+                    right.score - left.score ||
+                    right.post.createdAt.getTime() - left.post.createdAt.getTime(),
+            )
+            .map(({ post }) => post);
+
+        const cursorIndex = cursor
+            ? rankedPosts.findIndex((post) => post.id === cursor)
+            : -1;
+        const startIndex = cursor ? (cursorIndex === -1 ? rankedPosts.length : cursorIndex + 1) : 0;
+        const page = rankedPosts.slice(startIndex, startIndex + limit + 1);
+        const hasMore = page.length > limit;
+        const items = hasMore ? page.slice(0, limit) : page;
         const nextCursor = hasMore ? items[items.length - 1].id : null;
 
         const payload = {
@@ -378,6 +417,54 @@ export async function createReply(req, res, next) {
         res.status(201).json({
             reply: serializePost(reply, req.session.user.id),
             message: "Reply published.",
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function updatePost(req, res, next) {
+    try {
+        if (!req.is("application/json")) {
+            return res.status(415).json({
+                error: "Only text-only JSON posts are supported. Media uploads are not allowed.",
+            });
+        }
+
+        const postId = String(req.params.id || "").trim();
+        if (!postId) {
+            return res.status(400).json({ error: "Post ID is required." });
+        }
+
+        const existing = await prisma.post.findUnique({
+            where: { id: postId },
+            select: { id: true, authorId: true },
+        });
+
+        if (!existing) {
+            return res.status(404).json({ error: "Post not found." });
+        }
+
+        if (existing.authorId !== req.session.user.id) {
+            return res.status(403).json({ error: "You can only edit your own posts." });
+        }
+
+        const parsed = createPostSchema.safeParse(req.body ?? {});
+        if (!parsed.success) {
+            return res.status(400).json({ error: formatZodError(parsed.error) });
+        }
+
+        const post = await prisma.post.update({
+            where: { id: postId },
+            data: { content: parsed.data.content },
+            select: buildPostSelect(req.session.user.id),
+        });
+
+        await invalidatePublicFeedCache();
+
+        res.json({
+            post: serializePost(post, req.session.user.id),
+            message: "Post updated.",
         });
     } catch (error) {
         next(error);

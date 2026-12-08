@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChatBubbleIcon, HeartFilledIcon, HeartIcon, TrashIcon } from "@radix-ui/react-icons";
+import {
+    ChatBubbleIcon,
+    DotsVerticalIcon,
+    HeartFilledIcon,
+    HeartIcon,
+} from "@radix-ui/react-icons";
+import { PostComposerModal } from "./PostComposer";
 
 function formatDate(dateString) {
     const date = new Date(dateString);
@@ -12,18 +18,91 @@ function formatDate(dateString) {
     });
 }
 
-export default function PostCard({ post, onDelete, onToggleLike }) {
+export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
     const [liking, setLiking] = useState(false);
+    const actionMenuRef = useRef(null);
+    const actionTriggerRef = useRef(null);
+    const menuId = useId();
+    const deleteTitleId = useId();
+    const postType = post.parentId ? "reply" : "post";
+
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+
+        function handlePointerDown(event) {
+            if (!actionMenuRef.current?.contains(event.target)) {
+                setMenuOpen(false);
+            }
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape") {
+                setMenuOpen(false);
+                actionTriggerRef.current?.focus();
+            }
+        }
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [menuOpen]);
+
+    useEffect(() => {
+        if (!deleteConfirmOpen) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape" && !deleting) {
+                closeDeleteConfirmation();
+            }
+        }
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [deleteConfirmOpen, deleting]);
 
     async function handleDelete() {
         if (!onDelete || deleting) return;
         setDeleting(true);
+        setDeleteError("");
         try {
             await onDelete(post.id);
+            setDeleteConfirmOpen(false);
+        } catch (error) {
+            setDeleteError(error.message || `Unable to delete this ${postType}.`);
         } finally {
             setDeleting(false);
         }
+    }
+
+    function closeDeleteConfirmation() {
+        setDeleteConfirmOpen(false);
+        setDeleteError("");
+        actionTriggerRef.current?.focus();
+    }
+
+    function closeEditor() {
+        setEditing(false);
+        actionTriggerRef.current?.focus();
+    }
+
+    async function handleEdit(content) {
+        await onEdit(post.id, content);
+        setEditing(false);
+        actionTriggerRef.current?.focus();
     }
 
     async function handleLike() {
@@ -61,17 +140,49 @@ export default function PostCard({ post, onDelete, onToggleLike }) {
                         </time>
                     </div>
 
-                    {post.isOwner && onDelete && (
-                        <button
-                            type="button"
-                            className="btn-icon-danger"
-                            onClick={handleDelete}
-                            disabled={deleting}
-                            aria-label="Delete post"
-                            title="Delete post"
-                        >
-                            <TrashIcon />
-                        </button>
+                    {post.isOwner && onDelete && onEdit && (
+                        <div className="post-action-menu-wrap" ref={actionMenuRef}>
+                            <button
+                                ref={actionTriggerRef}
+                                type="button"
+                                className="post-action-trigger"
+                                aria-label={`More options for ${postType}`}
+                                aria-expanded={menuOpen}
+                                aria-controls={menuOpen ? menuId : undefined}
+                                onClick={() => setMenuOpen((open) => !open)}
+                            >
+                                <DotsVerticalIcon aria-hidden="true" />
+                            </button>
+                            {menuOpen && (
+                                <div
+                                    id={menuId}
+                                    className="post-action-menu"
+                                    role="group"
+                                    aria-label={`${postType} actions`}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMenuOpen(false);
+                                            setEditing(true);
+                                        }}
+                                    >
+                                        Edit {postType}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="post-action-delete"
+                                        onClick={() => {
+                                            setMenuOpen(false);
+                                            setDeleteError("");
+                                            setDeleteConfirmOpen(true);
+                                        }}
+                                    >
+                                        Delete {postType}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     )}
                 </div>
 
@@ -110,6 +221,59 @@ export default function PostCard({ post, onDelete, onToggleLike }) {
                     </Link>
                 </div>
             </div>
+            {editing && (
+                <PostComposerModal
+                    user={{ displayName: post.author.displayName }}
+                    post={post}
+                    onClose={closeEditor}
+                    onSubmit={handleEdit}
+                />
+            )}
+            {deleteConfirmOpen && (
+                <div
+                    className="post-modal-backdrop post-confirm-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !deleting) {
+                            closeDeleteConfirmation();
+                        }
+                    }}
+                >
+                    <section
+                        className="post-confirm-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={deleteTitleId}
+                    >
+                        <h2 id={deleteTitleId}>Delete {postType}?</h2>
+                        <p>
+                            This can&apos;t be undone. Any replies to this {postType} will also be
+                            deleted.
+                        </p>
+                        {deleteError && (
+                            <div className="notice notice-error">{deleteError}</div>
+                        )}
+                        <div className="post-confirm-actions">
+                            <button
+                                type="button"
+                                className="nav-pill"
+                                autoFocus
+                                onClick={closeDeleteConfirmation}
+                                disabled={deleting}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="btn-danger"
+                                onClick={handleDelete}
+                                disabled={deleting}
+                            >
+                                {deleting ? "Deleting..." : `Delete ${postType}`}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
         </article>
     );
 }

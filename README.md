@@ -53,9 +53,10 @@ If a deployed function reports that `DATABASE_URL` is missing, add the Neon Post
 ## Features
 
 - Account registration, login, and session-based authentication
-- Text-only posts, replies, likes, and feed
-- Public/private profiles and follow requests
+- Text-only posts and replies, likes, editing and deletion, and feed
+- Public/private profiles, follow requests, and follower/following lists
 - User and post search
 - Notifications
+- Public Terms of Service and Privacy Policy pages with required registration consent
 - Dark and light themes
 - Responsive layout and page/interactions animations

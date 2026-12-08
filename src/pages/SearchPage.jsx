@@ -102,6 +102,19 @@ export default function SearchPage({ currentUser, apiRequest }) {
         }));
     }
 
+    async function handleEditPost(postId, content) {
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ content }),
+        });
+        setResults((prev) => ({
+            ...prev,
+            posts: prev.posts.map((item) =>
+                item.id === postId ? { ...item, ...data.post } : item,
+            ),
+        }));
+    }
+
     const activeQ = searchParams.get("q") || "";
 
     return (
@@ -200,6 +213,11 @@ export default function SearchPage({ currentUser, apiRequest }) {
                                     onDelete={
                                         currentUser && post.isOwner
                                             ? handleDeletePost
+                                            : undefined
+                                    }
+                                    onEdit={
+                                        currentUser && post.isOwner
+                                            ? handleEditPost
                                             : undefined
                                     }
                                     onToggleLike={currentUser ? handleToggleLike : undefined}

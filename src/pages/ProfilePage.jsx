@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LockClosedIcon } from "@radix-ui/react-icons";
+import FollowListDialog from "../components/FollowListDialog";
 import PostCard from "../components/PostCard";
 import { PostSkeleton, ProfileSkeleton } from "../components/Skeletons";
 
@@ -21,6 +22,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
     const [loadingMore, setLoadingMore] = useState(false);
     const [loadingMoreReplies, setLoadingMoreReplies] = useState(false);
     const [followBusy, setFollowBusy] = useState(false);
+    const [followListType, setFollowListType] = useState(null);
 
     const fetchUserPosts = useCallback(
         async (targetUsername, cursor = null, includeReplies = false) => {
@@ -60,6 +62,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         setActiveTab("posts");
         setNextCursor(null);
         setReplyNextCursor(null);
+        setFollowListType(null);
 
         loadProfileAndPosts()
             .then(async (data) => {
@@ -150,6 +153,24 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         }
     }
 
+    function handleFollowListCountChange(type, count) {
+        const countKey = type === "followers" ? "followersCount" : "followingCount";
+        setState((prev) =>
+            prev.data
+                ? {
+                      ...prev,
+                      data: {
+                          ...prev.data,
+                          profile: {
+                              ...prev.data.profile,
+                              [countKey]: count,
+                          },
+                      },
+                  }
+                : prev,
+        );
+    }
+
     async function handleDeletePost(postId) {
         if (!apiRequest) return;
         await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
@@ -158,6 +179,19 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         setPosts((prev) => prev.filter((item) => item.id !== postId));
         setReplies((prev) =>
             prev.filter((item) => item.id !== postId && item.replyTo?.id !== postId),
+        );
+    }
+
+    async function handleEditPost(postId, content) {
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ content }),
+        });
+        setPosts((prev) =>
+            prev.map((item) => (item.id === postId ? { ...item, ...data.post } : item)),
+        );
+        setReplies((prev) =>
+            prev.map((item) => (item.id === postId ? { ...item, ...data.post } : item)),
         );
     }
 
@@ -243,6 +277,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                                     key={post.id}
                                     post={post}
                                     onDelete={isOwner ? handleDeletePost : undefined}
+                                    onEdit={isOwner ? handleEditPost : undefined}
                                     onToggleLike={currentUser ? handleToggleLike : undefined}
                                 />
                             ))}
@@ -329,16 +364,25 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                     <span className="detail-badge">
                         {profile.isPrivate ? "Private account" : "Public account"}
                     </span>
-                    <span>
-                        <strong>
-                            {profile.followersCount ?? 0}
-                        </strong>{" "}
-                        Followers
-                    </span>
-                    <span>
-                        <strong>{profile.followingCount ?? 0}</strong> Following
-                    </span>
-                    <span>
+                    <div className="profile-stat-group">
+                        <button
+                            type="button"
+                            className="profile-stat-button"
+                            onClick={() => setFollowListType("followers")}
+                            aria-haspopup="dialog"
+                        >
+                            <strong>{profile.followersCount ?? 0}</strong> Followers
+                        </button>
+                        <button
+                            type="button"
+                            className="profile-stat-button"
+                            onClick={() => setFollowListType("following")}
+                            aria-haspopup="dialog"
+                        >
+                            <strong>{profile.followingCount ?? 0}</strong> Following
+                        </button>
+                    </div>
+                    <span className="profile-joined">
                         Joined{" "}
                         {new Date(profile.createdAt).toLocaleDateString(undefined, {
                             month: "long",
@@ -398,6 +442,16 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                               emptyText: "No replies yet",
                           })}
                 </div>
+            )}
+            {followListType && (
+                <FollowListDialog
+                    username={profile.username}
+                    type={followListType}
+                    canManage={isOwner}
+                    apiRequest={apiRequest}
+                    onCountChange={handleFollowListCountChange}
+                    onClose={() => setFollowListType(null)}
+                />
             )}
         </main>
     );

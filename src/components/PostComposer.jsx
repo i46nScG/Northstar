@@ -1,17 +1,24 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const MAX_LENGTH = 500;
 
 export default function PostComposer({
     user,
     onCreatePost,
+    onSubmitContent = onCreatePost,
+    initialContent = "",
+    submitLabel = "Post",
     placeholder = "What's on your mind?",
     autoFocus = false,
     variant = "feed",
 }) {
-    const [content, setContent] = useState("");
+    const [content, setContent] = useState(initialContent);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        setContent(initialContent);
+    }, [initialContent]);
 
     const trimmedLength = content.trim().length;
     const remaining = MAX_LENGTH - content.length;
@@ -25,10 +32,10 @@ export default function PostComposer({
         setSubmitting(true);
         setError("");
         try {
-            await onCreatePost(content.trim());
+            await onSubmitContent(content.trim());
             setContent("");
         } catch (err) {
-            setError(err.message);
+            setError(err.message || "Unable to save this post.");
         } finally {
             setSubmitting(false);
         }
@@ -68,10 +75,70 @@ export default function PostComposer({
                         className="btn-primary"
                         disabled={submitting || trimmedLength === 0 || content.length > MAX_LENGTH}
                     >
-                        {submitting ? "Posting..." : "Post"}
+                        {submitting
+                            ? submitLabel === "Post"
+                                ? "Posting..."
+                                : "Saving..."
+                            : submitLabel}
                     </button>
                 </div>
             </form>
         </section>
+    );
+}
+
+export function PostComposerModal({ user, post = null, onClose, onSubmit }) {
+    const titleId = useId();
+    const onCloseRef = useRef(onClose);
+    const isEditing = Boolean(post);
+    const postType = post?.parentId ? "reply" : "post";
+
+    onCloseRef.current = onClose;
+
+    useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape") onCloseRef.current();
+        }
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
+
+    return (
+        <div
+            className="post-modal-backdrop"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) onCloseRef.current();
+            }}
+        >
+            <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+                <header className="post-modal-header">
+                    <button
+                        type="button"
+                        className="post-modal-close"
+                        onClick={() => onCloseRef.current()}
+                    >
+                        Close
+                    </button>
+                    <h2 id={titleId}>{isEditing ? `Edit ${postType}` : "Create a post"}</h2>
+                </header>
+                <PostComposer
+                    key={post?.id || "create-post"}
+                    user={user}
+                    initialContent={post?.content || ""}
+                    onSubmitContent={onSubmit}
+                    placeholder={isEditing ? `Edit your ${postType}...` : "What's happening?"}
+                    submitLabel={isEditing ? "Save changes" : "Post"}
+                    autoFocus
+                    variant="modal"
+                />
+            </section>
+        </div>
     );
 }

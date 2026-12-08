@@ -1,6 +1,6 @@
 import { redis } from "../config/redis.js";
 
-const PUBLIC_FEED_CACHE_KEY = "northstar:feed:public:v1";
+const PUBLIC_FEED_CACHE_KEY = "northstar:feed:public:v2";
 const PUBLIC_FEED_TTL_SECONDS = 30;
 
 export async function getCachedPublicFeed() {

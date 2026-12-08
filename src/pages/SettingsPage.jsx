@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { CheckCircledIcon } from "@radix-ui/react-icons";
+import { Link } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 
-export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
+export default function SettingsPage({
+    user,
+    onUserUpdate,
+    apiRequest,
+    onLogout,
+    logoutLoading,
+    logoutError,
+}) {
     const { theme, toggleTheme } = useTheme();
 
     const [displayName, setDisplayName] = useState(user.displayName || "");
@@ -52,6 +60,12 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                 >
                     {feedback.type === "success" && <CheckCircledIcon />}
                     {feedback.text}
+                </div>
+            )}
+
+            {logoutError && (
+                <div className="notice notice-error" role="alert">
+                    {logoutError}
                 </div>
             )}
 
@@ -307,7 +321,26 @@ export default function SettingsPage({ user, onUserUpdate, apiRequest }) {
                         </button>
                     </form>
                 </section>
+
+                <section className="settings-card">
+                    <div className="settings-card-header">
+                        <h2>Sign out</h2>
+                        <p>Sign out of your Northstar account on this device.</p>
+                    </div>
+                    <button
+                        type="button"
+                        className="settings-logout-button"
+                        onClick={onLogout}
+                        disabled={logoutLoading}
+                    >
+                        {logoutLoading ? "Signing out..." : "Log out"}
+                    </button>
+                </section>
             </div>
+            <nav className="settings-legal-links" aria-label="Legal policies">
+                <Link to="/terms">Terms of Service</Link>
+                <Link to="/privacy">Privacy Policy</Link>
+            </nav>
         </main>
     );
 }

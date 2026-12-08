@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PostComposer from "../components/PostComposer";
 import PostCard from "../components/PostCard";
 import { PostSkeleton } from "../components/Skeletons";
@@ -9,6 +9,7 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState("");
+    const pinnedPostsRef = useRef(new Map());
 
     const loadFeed = useCallback(async (cursor = null) => {
         const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=20` : "?limit=20";
@@ -32,8 +33,16 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
                 if (!active) return;
                 setPosts((currentPosts) => {
                     const fetchedIds = new Set(data.posts.map((post) => post.id));
-                    const newlyCreated = currentPosts.filter((post) => !fetchedIds.has(post.id));
-                    return [...newlyCreated, ...data.posts];
+                    const pinnedPosts = [...pinnedPostsRef.current.values()];
+                    const pinnedIds = new Set(pinnedPosts.map((post) => post.id));
+                    const newlyCreated = currentPosts.filter(
+                        (post) => !fetchedIds.has(post.id) && !pinnedIds.has(post.id),
+                    );
+                    return [
+                        ...pinnedPosts,
+                        ...newlyCreated,
+                        ...data.posts.filter((post) => !pinnedIds.has(post.id)),
+                    ];
                 });
                 setNextCursor(data.nextCursor);
             })
@@ -51,6 +60,8 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
 
     useEffect(() => {
         if (!createdPost) return;
+        pinnedPostsRef.current.set(createdPost.id, createdPost);
+        setLoading(false);
         setPosts((prev) => [
             createdPost,
             ...prev.filter((post) => post.id !== createdPost.id),
@@ -62,6 +73,16 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
             method: "DELETE",
         });
         setPosts((prev) => prev.filter((item) => item.id !== postId));
+    }
+
+    async function handleEditPost(postId, content) {
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ content }),
+        });
+        setPosts((prev) =>
+            prev.map((item) => (item.id === postId ? { ...item, ...data.post } : item)),
+        );
     }
 
     async function handleToggleLike(post) {
@@ -81,7 +102,10 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
         setLoadingMore(true);
         try {
             const data = await loadFeed(nextCursor);
-            setPosts((prev) => [...prev, ...data.posts]);
+            setPosts((prev) => {
+                const existingIds = new Set(prev.map((post) => post.id));
+                return [...prev, ...data.posts.filter((post) => !existingIds.has(post.id))];
+            });
             setNextCursor(data.nextCursor);
         } catch (err) {
             setError(err.message);
@@ -124,6 +148,7 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
                                 key={post.id}
                                 post={post}
                                 onDelete={handleDeletePost}
+                                onEdit={handleEditPost}
                                 onToggleLike={handleToggleLike}
                             />
                         ))}

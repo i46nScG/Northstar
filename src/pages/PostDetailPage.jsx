@@ -94,6 +94,21 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
         }
     }
 
+    async function handleEditPost(postId, content) {
+        const data = await apiRequest(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ content }),
+        });
+
+        if (postId === post?.id) {
+            setPost((prev) => (prev ? { ...prev, ...data.post } : prev));
+        } else {
+            setReplies((prev) =>
+                prev.map((item) => (item.id === postId ? { ...item, ...data.post } : item)),
+            );
+        }
+    }
+
     async function handleCreateReply(event) {
         event.preventDefault();
         if (!replyContent.trim() || replyContent.length > MAX_LENGTH || submitting) {
@@ -150,6 +165,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                 <PostCard
                     post={post}
                     onDelete={handleDeletePost}
+                    onEdit={handleEditPost}
                     onToggleLike={currentUser ? handleToggleLike : undefined}
                 />
             </div>
@@ -212,6 +228,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                             key={reply.id}
                             post={reply}
                             onDelete={handleDeletePost}
+                            onEdit={handleEditPost}
                             onToggleLike={currentUser ? handleToggleLike : undefined}
                         />
                     ))

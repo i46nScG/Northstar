@@ -16,7 +16,7 @@ import {
     PersonIcon,
 } from "@radix-ui/react-icons";
 import { ThemeProvider } from "./context/ThemeContext";
-import PostComposer from "./components/PostComposer";
+import { PostComposerModal } from "./components/PostComposer";
 import FeedPage from "./pages/FeedPage";
 import SettingsPage from "./pages/SettingsPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -24,6 +24,7 @@ import PostDetailPage from "./pages/PostDetailPage";
 import RequestsPage from "./pages/RequestsPage";
 import SearchPage from "./pages/SearchPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import { PrivacyPage, TermsPage } from "./pages/LegalPage";
 
 async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -52,6 +53,8 @@ function getPageTitle(pathname) {
         "/notifications": "Notifications",
         "/settings": "Settings",
         "/requests": "Follow Requests",
+        "/terms": "Terms of Service",
+        "/privacy": "Privacy Policy",
         "/login": "Sign In",
         "/register": "Create Account",
     };
@@ -115,13 +118,13 @@ function AuthLayout({ children }) {
                 <div className="decoration-content">
                     <Brand />
                     <div className="decoration-copy">
-                        <span className="eyebrow">A CLEARER WAY FORWARD</span>
-                        <h2>Everything starts with a simple step.</h2>
-                        <p>A quiet, focused space to manage your account and keep things moving.</p>
+                        <span className="eyebrow">A SOCIAL SPACE FOR IDEAS</span>
+                        <h2>Share a thought. Find your people.</h2>
+                        <p>Post, reply, and follow conversations on Northstar.</p>
                     </div>
                     <div className="decoration-bottom">
                         <span className="decoration-line" />
-                        <span>Simple by design. Secure by default.</span>
+                        <span>Text-only posts. Real conversations.</span>
                     </div>
                 </div>
             </div>
@@ -131,9 +134,15 @@ function AuthLayout({ children }) {
                     <Brand />
                 </div>
                 <div className="auth-content">{children}</div>
-                <p className="auth-legal">
-                    Protected account access <span>·</span> © {new Date().getFullYear()} Northstar
-                </p>
+                <footer className="auth-legal">
+                    <span>© {new Date().getFullYear()} Northstar</span>
+                    <Link to="/terms" target="_blank" rel="noopener noreferrer">
+                        Terms
+                    </Link>
+                    <Link to="/privacy" target="_blank" rel="noopener noreferrer">
+                        Privacy
+                    </Link>
+                </footer>
             </section>
         </main>
     );
@@ -146,12 +155,28 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
     const [email, setEmail] = useState("");
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
+    const [acceptedTerms, setAcceptedTerms] = useState(false);
+    const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const registrationComplete =
+        displayName.trim().length > 0 &&
+        username.trim().length > 0 &&
+        email.trim().length > 0 &&
+        password.length >= 8 &&
+        acceptedTerms &&
+        acceptedPrivacy;
 
     async function handleSubmit(event) {
         event.preventDefault();
         if (isRegister) {
-            await onSubmit({ displayName, username, email, password });
+            await onSubmit({
+                displayName,
+                username,
+                email,
+                password,
+                acceptedTerms,
+                acceptedPrivacy,
+            });
         } else {
             await onSubmit({ identifier, password });
         }
@@ -163,12 +188,14 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                 <div className="form-icon">
                     <LockClosedIcon />
                 </div>
-                <span className="eyebrow">{isRegister ? "GET STARTED" : "YOUR ACCOUNT"}</span>
-                <h1>{isRegister ? "Create your account" : "Welcome back."}</h1>
+                <span className="eyebrow">
+                    {isRegister ? "JOIN NORTHSTAR" : "YOUR NORTHSTAR FEED"}
+                </span>
+                <h1>{isRegister ? "Join the conversation." : "Welcome back."}</h1>
                 <p>
                     {isRegister
-                        ? "A few details and you're ready to go."
-                        : "Sign in to continue to your dashboard."}
+                        ? "Create an account to share posts and follow people."
+                        : "Sign in to catch up with your feed and conversations."}
                 </p>
             </div>
 
@@ -205,7 +232,7 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                             id="email"
                             label="Email"
                             type="email"
-                            placeholder="alex@example.com"
+                            placeholder="alex@gmail.com"
                             value={email}
                             onChange={setEmail}
                             autoComplete="email"
@@ -265,10 +292,58 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                     )}
                 </div>
 
+                {isRegister && (
+                    <fieldset className="policy-consent">
+                        <legend>Required agreements</legend>
+                        <div className="policy-consent-item">
+                            <label className="policy-consent-choice" htmlFor="acceptedTerms">
+                                <input
+                                    id="acceptedTerms"
+                                    name="acceptedTerms"
+                                    type="checkbox"
+                                    checked={acceptedTerms}
+                                    onChange={(event) => setAcceptedTerms(event.target.checked)}
+                                    required
+                                />
+                                <span>I agree to the Terms of Service.</span>
+                            </label>
+                            <Link
+                                to="/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Read the Terms of Service"
+                            >
+                                Read
+                            </Link>
+                        </div>
+                        <div className="policy-consent-item">
+                            <label className="policy-consent-choice" htmlFor="acceptedPrivacy">
+                                <input
+                                    id="acceptedPrivacy"
+                                    name="acceptedPrivacy"
+                                    type="checkbox"
+                                    checked={acceptedPrivacy}
+                                    onChange={(event) => setAcceptedPrivacy(event.target.checked)}
+                                    required
+                                />
+                                <span>I agree to the Privacy Policy.</span>
+                            </label>
+                            <Link
+                                to="/privacy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Read the Privacy Policy"
+                            >
+                                Read
+                            </Link>
+                        </div>
+                    </fieldset>
+                )}
+
                 <button
                     className="submit-button"
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || (isRegister && !registrationComplete)}
                 >
                     <span>
                         {loading ? "Please wait..." : isRegister ? "Create account" : "Sign in"}
@@ -279,7 +354,7 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
 
             <Separator.Root className="separator" decorative />
             <p className="switch-copy">
-                {isRegister ? "Already have an account?" : "New here?"}
+                {isRegister ? "Already have an account?" : "New to Northstar?"}
                 <button type="button" onClick={onSwitch}>
                     {isRegister ? "Sign in" : "Create an account"}
                 </button>
@@ -320,7 +395,6 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
     const [postComposerOpen, setPostComposerOpen] = useState(false);
     const [mobileNavCollapsed, setMobileNavCollapsed] = useState(false);
     const desktopAccountRef = useRef(null);
-    const mobileAccountRef = useRef(null);
 
     useEffect(() => {
         let lastScrollY = window.scrollY;
@@ -345,29 +419,11 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
     }, [location.pathname]);
 
     useEffect(() => {
-        if (!postComposerOpen) return undefined;
-
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
-        function handleKeyDown(event) {
-            if (event.key === "Escape") setPostComposerOpen(false);
-        }
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.body.style.overflow = previousOverflow;
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [postComposerOpen]);
-
-    useEffect(() => {
         if (!profileMenuOpen) return undefined;
 
         function handlePointerDown(event) {
             const inDesktopMenu = desktopAccountRef.current?.contains(event.target);
-            const inMobileMenu = mobileAccountRef.current?.contains(event.target);
-            if (!inDesktopMenu && !inMobileMenu) setProfileMenuOpen(false);
+            if (!inDesktopMenu) setProfileMenuOpen(false);
         }
 
         function handleKeyDown(event) {
@@ -501,40 +557,17 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
             </aside>
 
             <header className="mobile-header">
-                {user ? (
-                    <div className="mobile-account" ref={mobileAccountRef}>
-                        <button
-                            type="button"
-                            className="mobile-account-button"
-                            aria-label="Open profile menu"
-                            aria-haspopup="true"
-                            aria-expanded={profileMenuOpen}
-                            onClick={() => setProfileMenuOpen((open) => !open)}
-                        >
-                            <div className="avatar">
-                                {user.displayName.slice(0, 1).toUpperCase()}
-                            </div>
-                        </button>
-                        {profileMenuOpen && renderProfilePopup()}
-                    </div>
-                ) : (
-                    <Link to="/login" className="mobile-sign-in">
-                        Sign in
-                    </Link>
-                )}
                 <Link to={user ? "/home" : "/login"} className="mobile-brand">
                     <Brand compact />
                 </Link>
                 {user ? (
-                    <button
-                        type="button"
-                        className="mobile-post-button"
-                        onClick={openPostComposer}
-                    >
+                    <button type="button" className="mobile-post-button" onClick={openPostComposer}>
                         Post
                     </button>
                 ) : (
-                    <span className="mobile-header-spacer" aria-hidden="true" />
+                    <Link to="/login" className="mobile-sign-in">
+                        Sign in
+                    </Link>
                 )}
             </header>
 
@@ -569,37 +602,11 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
                     ))}
             </nav>
             {postComposerOpen && (
-                    <div
-                        className="post-modal-backdrop"
-                        onMouseDown={(event) => {
-                            if (event.target === event.currentTarget) setPostComposerOpen(false);
-                        }}
-                    >
-                        <section
-                            className="post-modal"
-                            role="dialog"
-                            aria-modal="true"
-                            aria-labelledby="post-modal-title"
-                        >
-                            <header className="post-modal-header">
-                                <button
-                                    type="button"
-                                    className="post-modal-close"
-                                    onClick={() => setPostComposerOpen(false)}
-                                >
-                                    Close
-                                </button>
-                                <h2 id="post-modal-title">Create a post</h2>
-                            </header>
-                            <PostComposer
-                                user={user}
-                                onCreatePost={handleModalPost}
-                                placeholder="What's happening?"
-                                autoFocus
-                                variant="modal"
-                            />
-                        </section>
-                    </div>
+                <PostComposerModal
+                    user={user}
+                    onClose={() => setPostComposerOpen(false)}
+                    onSubmit={handleModalPost}
+                />
             )}
         </>
     );
@@ -739,6 +746,7 @@ function App() {
 
     async function handleLogout() {
         setSubmitting(true);
+        setError("");
         try {
             const token = csrfToken || (await refreshCsrf());
             await request("/api/auth/logout", {
@@ -798,69 +806,46 @@ function App() {
     return (
         <ThemeProvider>
             <Routes>
-                    <Route
-                        path="/login"
-                        element={
-                            user ? (
-                                <Navigate to="/home" replace />
-                            ) : (
-                                <AuthForm
-                                    mode="login"
-                                    onSubmit={(values) => handleAuth(values, "login")}
-                                    loading={submitting}
-                                    error={error}
-                                    notice={notice}
-                                    onSwitch={() => navigate("/register")}
-                                />
-                            )
-                        }
-                    />
-                    <Route
-                        path="/register"
-                        element={
-                            user ? (
-                                <Navigate to="/home" replace />
-                            ) : (
-                                <AuthForm
-                                    mode="register"
-                                    onSubmit={(values) => handleAuth(values, "register")}
-                                    loading={submitting}
-                                    error={error}
-                                    notice=""
-                                    onSwitch={() => navigate("/login")}
-                                />
-                            )
-                        }
-                    />
-                    <Route
-                        path="/home"
-                        element={
-                            user ? (
-                                <div className="dashboard">
-                                    <Topbar
-                                        user={user}
-                                        onLogout={handleLogout}
-                                        onCreatePost={handleCreatePost}
-                                        loading={submitting}
-                                        unreadCount={unreadCount}
-                                    />
-                                    <PageContent key={location.pathname}>
-                                        <FeedPage
-                                            user={user}
-                                            apiRequest={apiRequest}
-                                            createdPost={createdPost}
-                                            onCreatePost={handleCreatePost}
-                                        />
-                                    </PageContent>
-                                </div>
-                            ) : (
-                                <Navigate to="/login" replace />
-                            )
-                        }
-                    />
-                    <Route
-                        path="/search"
-                        element={
+                <Route path="/terms" element={<TermsPage user={user} />} />
+                <Route path="/privacy" element={<PrivacyPage user={user} />} />
+                <Route
+                    path="/login"
+                    element={
+                        user ? (
+                            <Navigate to="/home" replace />
+                        ) : (
+                            <AuthForm
+                                mode="login"
+                                onSubmit={(values) => handleAuth(values, "login")}
+                                loading={submitting}
+                                error={error}
+                                notice={notice}
+                                onSwitch={() => navigate("/register")}
+                            />
+                        )
+                    }
+                />
+                <Route
+                    path="/register"
+                    element={
+                        user ? (
+                            <Navigate to="/home" replace />
+                        ) : (
+                            <AuthForm
+                                mode="register"
+                                onSubmit={(values) => handleAuth(values, "register")}
+                                loading={submitting}
+                                error={error}
+                                notice=""
+                                onSwitch={() => navigate("/login")}
+                            />
+                        )
+                    }
+                />
+                <Route
+                    path="/home"
+                    element={
+                        user ? (
                             <div className="dashboard">
                                 <Topbar
                                     user={user}
@@ -870,67 +855,40 @@ function App() {
                                     unreadCount={unreadCount}
                                 />
                                 <PageContent key={location.pathname}>
-                                    <SearchPage currentUser={user} apiRequest={apiRequest} />
+                                    <FeedPage
+                                        user={user}
+                                        apiRequest={apiRequest}
+                                        createdPost={createdPost}
+                                        onCreatePost={handleCreatePost}
+                                    />
                                 </PageContent>
                             </div>
-                        }
-                    />
-                    <Route
-                        path="/notifications"
-                        element={
-                            user ? (
-                                <div className="dashboard">
-                                    <Topbar
-                                        user={user}
-                                        onLogout={handleLogout}
-                                        onCreatePost={handleCreatePost}
-                                        loading={submitting}
-                                        unreadCount={unreadCount}
-                                    />
-                                    <PageContent key={location.pathname}>
-                                        <NotificationsPage
-                                            apiRequest={apiRequest}
-                                            onUnreadChange={setUnreadCount}
-                                        />
-                                    </PageContent>
-                                </div>
-                            ) : (
-                                <Navigate to="/login" replace />
-                            )
-                        }
-                    />
-                    <Route
-                        path="/admin"
-                        element={<Navigate to={user ? "/home" : "/login"} replace />}
-                    />
-                    <Route
-                        path="/settings"
-                        element={
-                            user ? (
-                                <div className="dashboard">
-                                    <Topbar
-                                        user={user}
-                                        onLogout={handleLogout}
-                                        onCreatePost={handleCreatePost}
-                                        loading={submitting}
-                                        unreadCount={unreadCount}
-                                    />
-                                    <PageContent key={location.pathname}>
-                                        <SettingsPage
-                                            user={user}
-                                            onUserUpdate={setUser}
-                                            apiRequest={apiRequest}
-                                        />
-                                    </PageContent>
-                                </div>
-                            ) : (
-                                <Navigate to="/login" replace />
-                            )
-                        }
-                    />
-                    <Route
-                        path="/user/:username"
-                        element={
+                        ) : (
+                            <Navigate to="/login" replace />
+                        )
+                    }
+                />
+                <Route
+                    path="/search"
+                    element={
+                        <div className="dashboard">
+                            <Topbar
+                                user={user}
+                                onLogout={handleLogout}
+                                onCreatePost={handleCreatePost}
+                                loading={submitting}
+                                unreadCount={unreadCount}
+                            />
+                            <PageContent key={location.pathname}>
+                                <SearchPage currentUser={user} apiRequest={apiRequest} />
+                            </PageContent>
+                        </div>
+                    }
+                />
+                <Route
+                    path="/notifications"
+                    element={
+                        user ? (
                             <div className="dashboard">
                                 <Topbar
                                     user={user}
@@ -940,14 +898,25 @@ function App() {
                                     unreadCount={unreadCount}
                                 />
                                 <PageContent key={location.pathname}>
-                                    <ProfilePage currentUser={user} apiRequest={apiRequest} />
+                                    <NotificationsPage
+                                        apiRequest={apiRequest}
+                                        onUnreadChange={setUnreadCount}
+                                    />
                                 </PageContent>
                             </div>
-                        }
-                    />
-                    <Route
-                        path="/post/:id"
-                        element={
+                        ) : (
+                            <Navigate to="/login" replace />
+                        )
+                    }
+                />
+                <Route
+                    path="/admin"
+                    element={<Navigate to={user ? "/home" : "/login"} replace />}
+                />
+                <Route
+                    path="/settings"
+                    element={
+                        user ? (
                             <div className="dashboard">
                                 <Topbar
                                     user={user}
@@ -957,33 +926,77 @@ function App() {
                                     unreadCount={unreadCount}
                                 />
                                 <PageContent key={location.pathname}>
-                                    <PostDetailPage currentUser={user} apiRequest={apiRequest} />
+                                    <SettingsPage
+                                        user={user}
+                                        onUserUpdate={setUser}
+                                        apiRequest={apiRequest}
+                                        onLogout={handleLogout}
+                                        logoutLoading={submitting}
+                                        logoutError={error}
+                                    />
                                 </PageContent>
                             </div>
-                        }
-                    />
-                    <Route
-                        path="/requests"
-                        element={
-                            user ? (
-                                <div className="dashboard">
-                                    <Topbar
-                                        user={user}
-                                        onLogout={handleLogout}
-                                        onCreatePost={handleCreatePost}
-                                        loading={submitting}
-                                        unreadCount={unreadCount}
-                                    />
-                                    <PageContent key={location.pathname}>
-                                        <RequestsPage apiRequest={apiRequest} />
-                                    </PageContent>
-                                </div>
-                            ) : (
-                                <Navigate to="/login" replace />
-                            )
-                        }
-                    />
-                    <Route path="*" element={<Navigate to={user ? "/home" : "/login"} replace />} />
+                        ) : (
+                            <Navigate to="/login" replace />
+                        )
+                    }
+                />
+                <Route
+                    path="/user/:username"
+                    element={
+                        <div className="dashboard">
+                            <Topbar
+                                user={user}
+                                onLogout={handleLogout}
+                                onCreatePost={handleCreatePost}
+                                loading={submitting}
+                                unreadCount={unreadCount}
+                            />
+                            <PageContent key={location.pathname}>
+                                <ProfilePage currentUser={user} apiRequest={apiRequest} />
+                            </PageContent>
+                        </div>
+                    }
+                />
+                <Route
+                    path="/post/:id"
+                    element={
+                        <div className="dashboard">
+                            <Topbar
+                                user={user}
+                                onLogout={handleLogout}
+                                onCreatePost={handleCreatePost}
+                                loading={submitting}
+                                unreadCount={unreadCount}
+                            />
+                            <PageContent key={location.pathname}>
+                                <PostDetailPage currentUser={user} apiRequest={apiRequest} />
+                            </PageContent>
+                        </div>
+                    }
+                />
+                <Route
+                    path="/requests"
+                    element={
+                        user ? (
+                            <div className="dashboard">
+                                <Topbar
+                                    user={user}
+                                    onLogout={handleLogout}
+                                    onCreatePost={handleCreatePost}
+                                    loading={submitting}
+                                    unreadCount={unreadCount}
+                                />
+                                <PageContent key={location.pathname}>
+                                    <RequestsPage apiRequest={apiRequest} />
+                                </PageContent>
+                            </div>
+                        ) : (
+                            <Navigate to="/login" replace />
+                        )
+                    }
+                />
+                <Route path="*" element={<Navigate to={user ? "/home" : "/login"} replace />} />
             </Routes>
         </ThemeProvider>
     );

@@ -9,6 +9,7 @@ import {
     getUserReplies,
     likePost,
     unlikePost,
+    updatePost,
 } from "../controllers/postController.js";
 import { postLimiter, requireAuth } from "../middlewares/auth.js";
 
@@ -22,6 +23,7 @@ router.post("/", requireAuth, postLimiter, createPost);
 router.post("/:id/replies", requireAuth, postLimiter, createReply);
 router.post("/:id/like", requireAuth, likePost);
 router.delete("/:id/like", requireAuth, unlikePost);
+router.patch("/:id", requireAuth, updatePost);
 router.delete("/:id", requireAuth, deletePost);
 
 export default router;
