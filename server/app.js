@@ -34,7 +34,16 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
 if (isProduction) app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
-app.use(helmet());
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            directives: {
+                scriptSrc: ["'self'", "https://challenges.cloudflare.com"],
+                frameSrc: ["'self'", "https://challenges.cloudflare.com"],
+            },
+        },
+    }),
+);
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 

@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as Label from "@radix-ui/react-label";
 import * as Separator from "@radix-ui/react-separator";
+import { Turnstile } from "@marsidev/react-turnstile";
 import {
     ArrowRightIcon,
     BellIcon,
@@ -28,6 +29,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import { PrivacyPage, TermsPage } from "./pages/LegalPage";
 
 const AdminPanelPage = lazy(() => import("./pages/AdminPanelPage"));
+const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
 
 function isAdminUser(user) {
     return user?.role === "ADMIN";
@@ -166,6 +168,8 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [turnstileToken, setTurnstileToken] = useState("");
+    const turnstileRef = useRef(null);
     const registrationComplete =
         displayName.trim().length > 0 &&
         username.trim().length > 0 &&
@@ -176,17 +180,25 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
 
     async function handleSubmit(event) {
         event.preventDefault();
-        if (isRegister) {
-            await onSubmit({
-                displayName,
-                username,
-                email,
-                password,
-                acceptedTerms,
-                acceptedPrivacy,
-            });
-        } else {
-            await onSubmit({ identifier, password });
+        if (!turnstileSiteKey || !turnstileToken) return;
+
+        try {
+            if (isRegister) {
+                await onSubmit({
+                    displayName,
+                    username,
+                    email,
+                    password,
+                    acceptedTerms,
+                    acceptedPrivacy,
+                    turnstileToken,
+                });
+            } else {
+                await onSubmit({ identifier, password, turnstileToken });
+            }
+        } finally {
+            setTurnstileToken("");
+            turnstileRef.current?.reset();
         }
     }
 
@@ -348,10 +360,32 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
                     </fieldset>
                 )}
 
+                {turnstileSiteKey ? (
+                    <div className="turnstile-wrap">
+                        <Turnstile
+                            ref={turnstileRef}
+                            siteKey={turnstileSiteKey}
+                            onSuccess={setTurnstileToken}
+                            onExpire={() => setTurnstileToken("")}
+                            onError={() => setTurnstileToken("")}
+                        />
+                    </div>
+                ) : (
+                    <div className="notice notice-error" role="status">
+                        Security verification is not configured. Please contact the site
+                        administrator.
+                    </div>
+                )}
+
                 <button
                     className="submit-button"
                     type="submit"
-                    disabled={loading || (isRegister && !registrationComplete)}
+                    disabled={
+                        loading ||
+                        !turnstileSiteKey ||
+                        !turnstileToken ||
+                        (isRegister && !registrationComplete)
+                    }
                 >
                     <span>
                         {loading ? "Please wait..." : isRegister ? "Create account" : "Sign in"}

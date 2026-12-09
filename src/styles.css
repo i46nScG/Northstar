@@ -310,6 +310,10 @@ button {
 .field-helper {
     line-height: 1.6;
 }
+.turnstile-wrap {
+    display: flex;
+    justify-content: center;
+}
 .input-wrap {
     display: flex;
     height: 48px;

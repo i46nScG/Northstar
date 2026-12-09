@@ -96,7 +96,7 @@ const privacyPolicy = {
             heading: "Storage and service providers",
             paragraphs: [
                 "Account and social-network data are stored in PostgreSQL. Login sessions and a short-lived public-feed cache use a Redis-compatible service. Public-feed cache entries are configured to expire after 30 seconds.",
-                "The site loads fonts from Google Fonts. When your browser fetches those fonts, Google may receive standard connection information. The hosting and database providers selected by the operator may also process information to run this instance.",
+                "The site loads fonts from Google Fonts. When your browser fetches those fonts, Google may receive standard connection information. Login and registration use Cloudflare Turnstile; Cloudflare processes verification and browser data to help detect automated traffic. The hosting and database providers selected by the operator may also process information to run this instance.",
             ],
         },
         {
