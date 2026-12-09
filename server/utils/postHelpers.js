@@ -12,6 +12,7 @@ export function buildPostSelect(viewerId) {
                 username: true,
                 displayName: true,
                 isPrivate: true,
+                role: true,
             },
         },
         _count: {
@@ -31,7 +32,11 @@ export function buildPostSelect(viewerId) {
     };
 }
 
-export function serializePost(post, viewerId) {
+export function serializePost(post, viewer = null) {
+    const viewerId = typeof viewer === "string" ? viewer : viewer?.id ?? null;
+    const isAdmin = typeof viewer === "object" && viewer !== null && viewer.role === "ADMIN";
+    const isOwner = Boolean(viewerId && post.authorId === viewerId);
+
     return {
         id: post.id,
         content: post.content,
@@ -40,7 +45,9 @@ export function serializePost(post, viewerId) {
         createdAt: post.createdAt,
         updatedAt: post.updatedAt,
         author: post.author,
-        isOwner: Boolean(viewerId && post.authorId === viewerId),
+        isOwner,
+        canEdit: isOwner,
+        canDelete: Boolean(viewerId && (isOwner || isAdmin)),
         likeCount: post._count?.likes ?? 0,
         replyCount: post._count?.replies ?? 0,
         isLiked: Boolean(post.likes && post.likes.length > 0),

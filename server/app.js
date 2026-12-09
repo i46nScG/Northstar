@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { UpstashSessionStore } from "./config/redis.js";
 import { createCsrfToken, csrfProtection } from "./middlewares/csrf.js";
+import { hydrateSessionUser } from "./utils/sessionUser.js";
 import authRoutes from "./routes/authRoutes.js";
 import accountRoutes from "./routes/accountRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -13,6 +14,7 @@ import postRoutes from "./routes/postRoutes.js";
 import followRoutes from "./routes/followRoutes.js";
 import searchRoutes from "./routes/searchRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +59,7 @@ app.get("/api/csrf", (req, res) => {
 });
 
 app.use("/api", csrfProtection);
+app.use("/api", hydrateSessionUser);
 app.use("/api/auth", authRoutes);
 app.use("/api/account", accountRoutes);
 app.use("/api/users", userRoutes);
@@ -64,6 +67,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/follows", followRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin", adminRoutes);
 
 if (isProduction && !process.env.VERCEL) {
     app.use(express.static(path.join(rootDir, "dist")));

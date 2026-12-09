@@ -150,3 +150,172 @@ export function ProfileSkeleton() {
         </div>
     );
 }
+
+function AdminChartSkeletonPlot({ compact = false }) {
+    return (
+        <div className={`admin-chart-skeleton-plot ${compact ? "compact" : ""}`} aria-hidden="true">
+            <div className="admin-chart-skeleton-bars">
+                {Array.from({ length: compact ? 12 : 18 }, (_, index) => (
+                    <SkeletonShape className="admin-chart-skeleton-bar" key={index} />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function AdminChartHeaderSkeleton() {
+    return (
+        <div className="admin-chart-header" aria-hidden="true">
+            <div className="admin-chart-skeleton-heading">
+                <SkeletonShape className="admin-chart-skeleton-title" />
+                <SkeletonShape className="admin-chart-skeleton-subtitle" />
+            </div>
+            <SkeletonShape className="admin-chart-skeleton-icon" />
+        </div>
+    );
+}
+
+export function AdminOverviewSkeleton() {
+    return (
+        <div
+            className="admin-overview-stack"
+            role="status"
+            aria-label="Loading overview"
+            aria-busy="true"
+        >
+            <div className="admin-kpi-grid" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => (
+                    <article key={index} className="settings-card admin-kpi-card">
+                        <SkeletonShape className="admin-skeleton-summary-label" />
+                        <SkeletonShape className="admin-skeleton-summary-value" />
+                        <SkeletonShape className="admin-skeleton-summary-meta" />
+                    </article>
+                ))}
+            </div>
+
+            <article className="settings-card admin-chart-card" aria-hidden="true">
+                <AdminChartHeaderSkeleton />
+                <AdminChartSkeletonPlot />
+            </article>
+
+            <div className="admin-two-col" aria-hidden="true">
+                <article className="settings-card admin-chart-card">
+                    <AdminChartHeaderSkeleton />
+                    <div className="admin-pie-layout">
+                        <SkeletonShape className="admin-chart-skeleton-donut" />
+                        <div className="admin-breakdown-list">
+                            {Array.from({ length: 4 }, (_, index) => (
+                                <div className="admin-breakdown-row" key={index}>
+                                    <SkeletonShape className="admin-chart-skeleton-breakdown-label" />
+                                    <SkeletonShape className="admin-chart-skeleton-breakdown-value" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </article>
+                <article className="settings-card admin-chart-card">
+                    <AdminChartHeaderSkeleton />
+                    <AdminChartSkeletonPlot compact />
+                </article>
+            </div>
+
+            <article className="settings-card admin-chart-card" aria-hidden="true">
+                <AdminChartHeaderSkeleton />
+                <div className="admin-top-accounts">
+                    {Array.from({ length: 3 }, (_, index) => (
+                        <div className="admin-top-row" key={index}>
+                            <div className="admin-top-skeleton-account">
+                                <SkeletonShape className="admin-top-skeleton-avatar" />
+                                <div className="admin-top-skeleton-copy">
+                                    <SkeletonShape className="admin-top-skeleton-name" />
+                                    <SkeletonShape className="admin-top-skeleton-handle" />
+                                </div>
+                            </div>
+                            <div className="admin-top-metrics">
+                                <SkeletonShape className="admin-top-skeleton-metric" />
+                                <SkeletonShape className="admin-top-skeleton-metric" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </article>
+        </div>
+    );
+}
+
+export function AdminUsersSkeleton() {
+    return (
+        <div
+            className="admin-users-skeleton"
+            role="status"
+            aria-label="Loading users"
+            aria-busy="true"
+        >
+            <table className="admin-table" aria-hidden="true">
+                <thead>
+                    <tr>
+                        <th>Account</th>
+                        <th>Status</th>
+                        <th>Stats</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {Array.from({ length: 5 }, (_, index) => (
+                        <tr key={index}>
+                            <th>
+                                <div className="admin-table-user">
+                                    <SkeletonShape className="admin-users-skeleton-avatar" />
+                                    <div className="admin-users-skeleton-copy">
+                                        <SkeletonShape className="admin-users-skeleton-name" />
+                                        <SkeletonShape className="admin-users-skeleton-handle" />
+                                        <SkeletonShape className="admin-users-skeleton-date" />
+                                    </div>
+                                </div>
+                            </th>
+                            <td>
+                                <div className="admin-badges-col">
+                                    <SkeletonShape className="admin-users-skeleton-badge" />
+                                </div>
+                            </td>
+                            <td>
+                                <div className="admin-stats-col">
+                                    <SkeletonShape className="admin-users-skeleton-stat" />
+                                    <SkeletonShape className="admin-users-skeleton-stat" />
+                                </div>
+                            </td>
+                            <td>
+                                <div className="admin-actions-col">
+                                    <SkeletonShape className="admin-users-skeleton-action" />
+                                    <SkeletonShape className="admin-users-skeleton-action" />
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+export function AdminConnectionsSkeleton() {
+    return (
+        <div
+            className="admin-connections-skeleton"
+            role="status"
+            aria-label="Loading connections"
+            aria-busy="true"
+        >
+            {Array.from({ length: 4 }, (_, index) => (
+                <div className="admin-connections-skeleton-row" key={index} aria-hidden="true">
+                    <SkeletonShape className="admin-connections-skeleton-avatar" />
+                    <div className="admin-connections-skeleton-copy">
+                        <SkeletonShape className="admin-connections-skeleton-name" />
+                        <SkeletonShape className="admin-connections-skeleton-handle" />
+                    </div>
+                    <SkeletonShape className="admin-connections-skeleton-action" />
+                </div>
+            ))}
+        </div>
+    );
+}

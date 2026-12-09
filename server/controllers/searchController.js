@@ -5,7 +5,9 @@ export async function searchAll(req, res, next) {
     try {
         const q = String(req.query.q || "").trim();
         const type = String(req.query.type || "all").toLowerCase();
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
+        const isAdmin = viewer?.role === "ADMIN";
 
         if (!q) {
             return res.json({ users: [], posts: [] });
@@ -17,6 +19,7 @@ export async function searchAll(req, res, next) {
             type === "all" || type === "users"
                 ? prisma.user.findMany({
                       where: {
+                          ...(isAdmin ? {} : { isSuspended: false }),
                           OR: [
                               {
                                   username: {
@@ -40,6 +43,8 @@ export async function searchAll(req, res, next) {
                           displayName: true,
                           bio: true,
                           isPrivate: true,
+                          role: true,
+                          isSuspended: true,
                       },
                   })
                 : Promise.resolve([]);
@@ -50,24 +55,28 @@ export async function searchAll(req, res, next) {
                       where: {
                           parentId: null,
                           content: { contains: q, mode: "insensitive" },
-                          OR: [
-                              { author: { isPrivate: false } },
-                              ...(viewerId
-                                  ? [
-                                        { authorId: viewerId },
-                                        {
-                                            author: {
-                                                followers: {
-                                                    some: {
-                                                        followerId: viewerId,
-                                                        status: "ACCEPTED",
-                                                    },
-                                                },
-                                            },
-                                        },
-                                    ]
-                                  : []),
-                          ],
+                          ...(isAdmin
+                              ? {}
+                              : {
+                                    OR: [
+                                        { author: { isPrivate: false } },
+                                        ...(viewerId
+                                            ? [
+                                                  { authorId: viewerId },
+                                                  {
+                                                      author: {
+                                                          followers: {
+                                                              some: {
+                                                                  followerId: viewerId,
+                                                                  status: "ACCEPTED",
+                                                              },
+                                                          },
+                                                      },
+                                                  },
+                                              ]
+                                            : []),
+                                    ],
+                                }),
                       },
                       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
                       take: 20,
@@ -77,7 +86,7 @@ export async function searchAll(req, res, next) {
 
         const [users, rawPosts] = await Promise.all([searchUsers, searchPosts]);
 
-        const posts = rawPosts.map((post) => serializePost(post, viewerId));
+        const posts = rawPosts.map((post) => serializePost(post, viewer));
 
         res.json({ users, posts });
     } catch (error) {

@@ -7,6 +7,8 @@ export default function FollowListDialog({
     username,
     type,
     canManage,
+    isOwner = false,
+    isAdmin = false,
     apiRequest,
     onCountChange,
     onClose,
@@ -102,17 +104,31 @@ export default function FollowListDialog({
         setBusyUserId(person.id);
         setError("");
         try {
-            const path =
-                type === "following"
-                    ? `/api/follows/${encodeURIComponent(person.username)}`
-                    : `/api/follows/followers/${encodeURIComponent(person.username)}`;
-            const result = await apiRequest(path, { method: "DELETE" });
+            let nextCount;
+            if (!isOwner && isAdmin && person.followId) {
+                const result = await apiRequest(
+                    `/api/admin/follows/${encodeURIComponent(person.followId)}`,
+                    { method: "DELETE" },
+                );
+                nextCount =
+                    type === "following"
+                        ? result.followerFollowingCount
+                        : result.followingFollowersCount;
+            } else {
+                const path =
+                    type === "following"
+                        ? `/api/follows/${encodeURIComponent(person.username)}`
+                        : `/api/follows/followers/${encodeURIComponent(person.username)}`;
+                const result = await apiRequest(path, { method: "DELETE" });
+                nextCount =
+                    type === "following" ? result.followingCount : result.followersCount;
+            }
             const remainingUsers = users.filter((user) => user.id !== person.id);
             setUsers(remainingUsers);
             if (nextCursor === person.followId) {
                 setNextCursor(remainingUsers.at(-1)?.followId ?? null);
             }
-            onCountChange(type, type === "following" ? result.followingCount : result.followersCount);
+            onCountChange(type, nextCount);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -163,30 +179,39 @@ export default function FollowListDialog({
                                     className="follow-list-person"
                                     onClick={() => dialogRef.current?.close()}
                                 >
-                                    <span className="avatar" aria-hidden="true">
+                                    <span
+                                        className={`avatar ${person.role === "ADMIN" ? "avatar-admin" : ""}`}
+                                        aria-hidden="true"
+                                    >
                                         {person.displayName.slice(0, 1).toUpperCase()}
                                     </span>
                                     <span className="follow-list-person-copy">
-                                        <strong>{person.displayName}</strong>
+                                        <strong className={person.role === "ADMIN" ? "admin-display-name" : ""}>
+                                            {person.displayName}
+                                        </strong>
                                         <small>@{person.username}</small>
                                     </span>
                                 </Link>
                                 {canManage && (
                                     <button
                                         type="button"
-                                        className={`follow-list-action ${type === "followers" ? "remove" : ""}`}
+                                        className={`follow-list-action ${type === "followers" || (!isOwner && isAdmin) ? "remove" : ""}`}
                                         onClick={() => handleManageFollow(person)}
                                         disabled={Boolean(busyUserId)}
                                         aria-label={
                                             type === "following"
-                                                ? `Unfollow @${person.username}`
+                                                ? !isOwner && isAdmin
+                                                    ? `Remove @${person.username} from following`
+                                                    : `Unfollow @${person.username}`
                                                 : `Remove @${person.username} as a follower`
                                         }
                                     >
                                         {busyUserId === person.id
                                             ? "Updating..."
                                             : type === "following"
-                                              ? "Unfollow"
+                                              ? !isOwner && isAdmin
+                                                  ? "Remove following"
+                                                  : "Unfollow"
                                               : "Remove follower"}
                                     </button>
                                 )}

@@ -111,7 +111,10 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                 { method },
             );
 
-            const canViewNow = !profile.isPrivate || result.status === "ACCEPTED";
+            const canViewNow =
+                !profile.isPrivate ||
+                currentUser.role === "ADMIN" ||
+                result.status === "ACCEPTED";
 
             setState((prev) => ({
                 ...prev,
@@ -276,7 +279,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                                 <PostCard
                                     key={post.id}
                                     post={post}
-                                    onDelete={isOwner ? handleDeletePost : undefined}
+                                    onDelete={currentUser ? handleDeletePost : undefined}
                                     onEdit={isOwner ? handleEditPost : undefined}
                                     onToggleLike={currentUser ? handleToggleLike : undefined}
                                 />
@@ -321,6 +324,8 @@ export default function ProfilePage({ currentUser, apiRequest }) {
     }
 
     const { profile, isOwner, followStatus, canViewPosts } = state.data;
+    const isAdminViewer = currentUser?.role === "ADMIN";
+    const profileIsAdmin = profile.role === "ADMIN";
 
     let followLabel = "Follow";
     if (followStatus === "ACCEPTED") followLabel = "Following";
@@ -331,11 +336,13 @@ export default function ProfilePage({ currentUser, apiRequest }) {
             <section className="profile-card">
                 <div className="profile-top">
                     <div className="profile-identity">
-                        <div className="profile-avatar-lg">
+                        <div className={`profile-avatar-lg ${profileIsAdmin ? "avatar-admin" : ""}`}>
                             {profile.displayName.slice(0, 1).toUpperCase()}
                         </div>
                         <div className="profile-names">
-                            <h1>{profile.displayName}</h1>
+                            <h1 className={profileIsAdmin ? "admin-display-name" : ""}>
+                                {profile.displayName}
+                            </h1>
                             <span>@{profile.username}</span>
                         </div>
                     </div>
@@ -346,14 +353,24 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                         </Link>
                     ) : (
                         currentUser && (
-                            <button
-                                type="button"
-                                className={followStatus ? "nav-pill" : "btn-primary"}
-                                onClick={handleToggleFollow}
-                                disabled={followBusy}
-                            >
-                                {followBusy ? "..." : followLabel}
-                            </button>
+                            <div className="profile-action-row">
+                                {isAdminViewer && (
+                                    <Link
+                                        to={`/panel?user=${encodeURIComponent(profile.username)}`}
+                                        className="nav-pill"
+                                    >
+                                        Manage in Panel
+                                    </Link>
+                                )}
+                                <button
+                                    type="button"
+                                    className={followStatus ? "nav-pill" : "btn-primary"}
+                                    onClick={handleToggleFollow}
+                                    disabled={followBusy}
+                                >
+                                    {followBusy ? "..." : followLabel}
+                                </button>
+                            </div>
                         )
                     )}
                 </div>
@@ -364,6 +381,14 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                     <span className="detail-badge">
                         {profile.isPrivate ? "Private account" : "Public account"}
                     </span>
+                    {profile.isSuspended && (
+                        <span className="detail-badge detail-badge-danger">Suspended</span>
+                    )}
+                    {isAdminViewer && profile.isPrivate && !isOwner && followStatus !== "ACCEPTED" && (
+                        <span className="detail-badge detail-badge-admin">
+                            Admin private access
+                        </span>
+                    )}
                     <div className="profile-stat-group">
                         <button
                             type="button"
@@ -447,7 +472,9 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                 <FollowListDialog
                     username={profile.username}
                     type={followListType}
-                    canManage={isOwner}
+                    canManage={isOwner || isAdminViewer}
+                    isOwner={isOwner}
+                    isAdmin={isAdminViewer}
                     apiRequest={apiRequest}
                     onCountChange={handleFollowListCountChange}
                     onClose={() => setFollowListType(null)}

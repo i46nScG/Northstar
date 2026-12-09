@@ -17,6 +17,8 @@ export async function getUserProfile(req, res, next) {
                 displayName: true,
                 bio: true,
                 isPrivate: true,
+                role: true,
+                isSuspended: true,
                 createdAt: true,
             },
         });
@@ -25,8 +27,10 @@ export async function getUserProfile(req, res, next) {
             return res.status(404).json({ error: "User not found." });
         }
 
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
         const isOwner = viewerId === user.id;
+        const isAdmin = viewer?.role === "ADMIN";
 
         const [followersCount, followingCount, followRecord] = await Promise.all([
             prisma.follow.count({
@@ -49,7 +53,8 @@ export async function getUserProfile(req, res, next) {
         ]);
 
         const followStatus = followRecord?.status ?? null;
-        const canViewPosts = !user.isPrivate || isOwner || followStatus === "ACCEPTED";
+        const canViewPosts =
+            !user.isPrivate || isOwner || isAdmin || followStatus === "ACCEPTED";
 
         res.json({
             profile: {
@@ -58,6 +63,7 @@ export async function getUserProfile(req, res, next) {
                 followingCount,
             },
             isOwner,
+            isAdminViewer: isAdmin,
             followStatus,
             canViewPosts,
         });

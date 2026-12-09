@@ -2,27 +2,20 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma.js";
 import { createCsrfToken } from "../middlewares/csrf.js";
 import { formatZodError, loginSchema, registerSchema } from "../utils/validation.js";
+import { toSessionUser } from "../utils/sessionUser.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 
-function toSessionUser(user) {
-    return {
-        id: user.id,
-        username: user.username,
-        displayName: user.displayName,
-        email: user.email,
-        bio: user.bio,
-        isPrivate: user.isPrivate,
-    };
-}
-
 export function getMe(req, res) {
-    res.json({ user: req.session.user ?? null });
+    res.json({
+        user: req.session?.user ?? null,
+        ...(req.suspendedAccount ? { suspended: true } : {}),
+    });
 }
 
 export async function register(req, res, next) {
     try {
-        if (req.session.user) {
+        if (req.session?.user) {
             return res.status(409).json({ error: "You are already signed in." });
         }
 
@@ -74,7 +67,7 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
     try {
-        if (req.session.user) {
+        if (req.session?.user) {
             return res.json({ user: req.session.user });
         }
 
@@ -93,6 +86,12 @@ export async function login(req, res, next) {
 
         if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
             return res.status(401).json({ error: "Incorrect username/email or password." });
+        }
+
+        if (user.isSuspended) {
+            return res.status(403).json({
+                error: "This account has been suspended by an administrator.",
+            });
         }
 
         const sessionUser = toSessionUser(user);
@@ -118,6 +117,14 @@ export async function login(req, res, next) {
 }
 
 export function logout(req, res, next) {
+    if (!req.session) {
+        res.clearCookie("sessionId", {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: "lax",
+        });
+        return res.json({ message: "You have been signed out." });
+    }
     req.session.destroy((error) => {
         if (error) return next(error);
 

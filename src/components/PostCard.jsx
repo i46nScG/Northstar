@@ -30,6 +30,9 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
     const menuId = useId();
     const deleteTitleId = useId();
     const postType = post.parentId ? "reply" : "post";
+    const canEdit = Boolean((post.canEdit ?? post.isOwner) && onEdit);
+    const canDelete = Boolean((post.canDelete ?? post.isOwner) && onDelete);
+    const authorIsAdmin = post.author?.role === "ADMIN";
 
     useEffect(() => {
         if (!menuOpen) return undefined;
@@ -119,7 +122,7 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
         <article className="post-card">
             <Link
                 to={`/user/${post.author.username}`}
-                className="avatar post-avatar"
+                className={`avatar post-avatar ${authorIsAdmin ? "avatar-admin" : ""}`}
                 style={{ textDecoration: "none" }}
             >
                 {post.author.displayName.slice(0, 1).toUpperCase()}
@@ -128,7 +131,10 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
             <div className="post-body">
                 <div className="post-header">
                     <div className="post-author">
-                        <Link to={`/user/${post.author.username}`} className="post-display-name">
+                        <Link
+                            to={`/user/${post.author.username}`}
+                            className={`post-display-name ${authorIsAdmin ? "admin-display-name" : ""}`}
+                        >
                             {post.author.displayName}
                         </Link>
                         <Link to={`/user/${post.author.username}`} className="post-username">
@@ -140,7 +146,7 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
                         </time>
                     </div>
 
-                    {post.isOwner && onDelete && onEdit && (
+                    {(canEdit || canDelete) && (
                         <div className="post-action-menu-wrap" ref={actionMenuRef}>
                             <button
                                 ref={actionTriggerRef}
@@ -160,26 +166,30 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
                                     role="group"
                                     aria-label={`${postType} actions`}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setMenuOpen(false);
-                                            setEditing(true);
-                                        }}
-                                    >
-                                        Edit {postType}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="post-action-delete"
-                                        onClick={() => {
-                                            setMenuOpen(false);
-                                            setDeleteError("");
-                                            setDeleteConfirmOpen(true);
-                                        }}
-                                    >
-                                        Delete {postType}
-                                    </button>
+                                    {canEdit && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMenuOpen(false);
+                                                setEditing(true);
+                                            }}
+                                        >
+                                            Edit {postType}
+                                        </button>
+                                    )}
+                                    {canDelete && (
+                                        <button
+                                            type="button"
+                                            className="post-action-delete"
+                                            onClick={() => {
+                                                setMenuOpen(false);
+                                                setDeleteError("");
+                                                setDeleteConfirmOpen(true);
+                                            }}
+                                        >
+                                            Delete {postType}
+                                        </button>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -246,8 +256,9 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
                     >
                         <h2 id={deleteTitleId}>Delete {postType}?</h2>
                         <p>
-                            This can&apos;t be undone. Any replies to this {postType} will also be
-                            deleted.
+                            {post.isOwner
+                                ? `This can't be undone. Any replies to this ${postType} will also be deleted.`
+                                : `Admin action: permanently delete @${post.author.username}'s ${postType}? This can't be undone, and any replies will also be deleted.`}
                         </p>
                         {deleteError && (
                             <div className="notice notice-error">{deleteError}</div>

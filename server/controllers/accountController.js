@@ -10,16 +10,7 @@ import {
     updateUsernameSchema,
 } from "../utils/validation.js";
 
-function toSessionUser(user) {
-    return {
-        id: user.id,
-        username: user.username,
-        displayName: user.displayName,
-        email: user.email,
-        bio: user.bio,
-        isPrivate: user.isPrivate,
-    };
-}
+import { toSessionUser } from "../utils/sessionUser.js";
 
 function saveSessionUser(req, res, user, message) {
     req.session.user = toSessionUser(user);

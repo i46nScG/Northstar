@@ -57,6 +57,7 @@ If a deployed function reports that `DATABASE_URL` is missing, add the Neon Post
 - Public/private profiles, follow requests, and follower/following lists
 - User and post search
 - Notifications
+- Administrator role, verified Admin badge, private-account moderation access, and `/panel` dashboard with analytics charts, user/follow management, and content moderation
 - Public Terms of Service and Privacy Policy pages with required registration consent
 - Dark and light themes
 - Responsive layout and page/interactions animations

@@ -18,8 +18,10 @@ function parseLimit(rawLimit) {
     return Math.min(parsed, MAX_LIMIT);
 }
 
-async function canViewerSeeUserPosts(targetUser, viewerId) {
-    if (!targetUser.isPrivate) return true;
+async function canViewerSeeUserPosts(targetUser, viewer) {
+    const viewerId = typeof viewer === "string" ? viewer : viewer?.id ?? null;
+    const isAdmin = typeof viewer === "object" && viewer !== null && viewer.role === "ADMIN";
+    if (!targetUser.isPrivate || isAdmin) return true;
     if (!viewerId) return false;
     if (viewerId === targetUser.id) return true;
 
@@ -38,7 +40,8 @@ async function canViewerSeeUserPosts(targetUser, viewerId) {
 
 export async function getHomeFeed(req, res, next) {
     try {
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
         const limit = parseLimit(req.query.limit);
         const cursor =
             typeof req.query.cursor === "string" && req.query.cursor.trim()
@@ -125,7 +128,7 @@ export async function getHomeFeed(req, res, next) {
         const nextCursor = hasMore ? items[items.length - 1].id : null;
 
         const payload = {
-            posts: items.map((post) => serializePost(post, viewerId)),
+            posts: items.map((post) => serializePost(post, viewer)),
             nextCursor,
         };
 
@@ -141,7 +144,8 @@ export async function getHomeFeed(req, res, next) {
 
 export async function getUserPosts(req, res, next) {
     try {
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
         const username = String(req.params.username || "")
             .trim()
             .toLowerCase();
@@ -158,7 +162,7 @@ export async function getUserPosts(req, res, next) {
             return res.status(404).json({ error: "User not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(targetUser, viewerId);
+        const allowed = await canViewerSeeUserPosts(targetUser, viewer);
         if (!allowed) {
             return res.status(403).json({
                 error: "This account is private.",
@@ -186,7 +190,7 @@ export async function getUserPosts(req, res, next) {
         const nextCursor = hasMore ? items[items.length - 1].id : null;
 
         res.json({
-            posts: items.map((post) => serializePost(post, viewerId)),
+            posts: items.map((post) => serializePost(post, viewer)),
             nextCursor,
         });
     } catch (error) {
@@ -196,7 +200,9 @@ export async function getUserPosts(req, res, next) {
 
 export async function getUserReplies(req, res, next) {
     try {
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
+        const isAdmin = viewer?.role === "ADMIN";
         const username = String(req.params.username || "")
             .trim()
             .toLowerCase();
@@ -213,7 +219,7 @@ export async function getUserReplies(req, res, next) {
             return res.status(404).json({ error: "User not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(targetUser, viewerId);
+        const allowed = await canViewerSeeUserPosts(targetUser, viewer);
         if (!allowed) {
             return res.status(403).json({
                 error: "This account is private.",
@@ -232,26 +238,30 @@ export async function getUserReplies(req, res, next) {
             where: {
                 authorId: targetUser.id,
                 parentId: { not: null },
-                parent: {
-                    author: {
-                        OR: [
-                            { isPrivate: false },
-                            ...(viewerId
-                                ? [
-                                      { id: viewerId },
-                                      {
-                                          followers: {
-                                              some: {
-                                                  followerId: viewerId,
-                                                  status: "ACCEPTED",
-                                              },
-                                          },
-                                      },
-                                  ]
-                                : []),
-                        ],
-                    },
-                },
+                ...(isAdmin
+                    ? {}
+                    : {
+                          parent: {
+                              author: {
+                                  OR: [
+                                      { isPrivate: false },
+                                      ...(viewerId
+                                          ? [
+                                                { id: viewerId },
+                                                {
+                                                    followers: {
+                                                        some: {
+                                                            followerId: viewerId,
+                                                            status: "ACCEPTED",
+                                                        },
+                                                    },
+                                                },
+                                            ]
+                                          : []),
+                                  ],
+                              },
+                          },
+                      }),
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             take: limit + 1,
@@ -268,8 +278,8 @@ export async function getUserReplies(req, res, next) {
 
         res.json({
             posts: items.map((reply) => ({
-                ...serializePost(reply, viewerId),
-                replyTo: serializePost(reply.parent, viewerId),
+                ...serializePost(reply, viewer),
+                replyTo: serializePost(reply.parent, viewer),
             })),
             nextCursor,
         });
@@ -280,7 +290,9 @@ export async function getUserReplies(req, res, next) {
 
 export async function getPostDetail(req, res, next) {
     try {
-        const viewerId = req.session.user?.id ?? null;
+        const viewer = req.session?.user ?? null;
+        const viewerId = viewer?.id ?? null;
+        const isAdmin = viewer?.role === "ADMIN";
         const postId = String(req.params.id || "").trim();
 
         const post = await prisma.post.findUnique({
@@ -292,7 +304,7 @@ export async function getPostDetail(req, res, next) {
             return res.status(404).json({ error: "Post not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(post.author, viewerId);
+        const allowed = await canViewerSeeUserPosts(post.author, viewer);
         if (!allowed) {
             return res.status(403).json({ error: "This account is private." });
         }
@@ -300,32 +312,36 @@ export async function getPostDetail(req, res, next) {
         const replies = await prisma.post.findMany({
             where: {
                 parentId: post.id,
-                OR: [
-                    { author: { isPrivate: false } },
-                    ...(viewerId
-                        ? [
-                              { authorId: viewerId },
-                              {
-                                  author: {
-                                      followers: {
-                                          some: {
-                                              followerId: viewerId,
-                                              status: "ACCEPTED",
-                                          },
-                                      },
-                                  },
-                              },
-                          ]
-                        : []),
-                ],
+                ...(isAdmin
+                    ? {}
+                    : {
+                          OR: [
+                              { author: { isPrivate: false } },
+                              ...(viewerId
+                                  ? [
+                                        { authorId: viewerId },
+                                        {
+                                            author: {
+                                                followers: {
+                                                    some: {
+                                                        followerId: viewerId,
+                                                        status: "ACCEPTED",
+                                                    },
+                                                },
+                                            },
+                                        },
+                                    ]
+                                  : []),
+                          ],
+                      }),
             },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
             select: buildPostSelect(viewerId),
         });
 
         res.json({
-            post: serializePost(post, viewerId),
-            replies: replies.map((reply) => serializePost(reply, viewerId)),
+            post: serializePost(post, viewer),
+            replies: replies.map((reply) => serializePost(reply, viewer)),
         });
     } catch (error) {
         next(error);
@@ -356,7 +372,7 @@ export async function createPost(req, res, next) {
         await invalidatePublicFeedCache();
 
         res.status(201).json({
-            post: serializePost(post, req.session.user.id),
+            post: serializePost(post, req.session.user),
             message: "Post published.",
         });
     } catch (error) {
@@ -385,7 +401,7 @@ export async function createReply(req, res, next) {
             return res.status(404).json({ error: "Post not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(parent.author, req.session.user.id);
+        const allowed = await canViewerSeeUserPosts(parent.author, req.session.user);
         if (!allowed) {
             return res.status(403).json({ error: "You cannot reply to this private post." });
         }
@@ -415,7 +431,7 @@ export async function createReply(req, res, next) {
         ]);
 
         res.status(201).json({
-            reply: serializePost(reply, req.session.user.id),
+            reply: serializePost(reply, req.session.user),
             message: "Reply published.",
         });
     } catch (error) {
@@ -463,7 +479,7 @@ export async function updatePost(req, res, next) {
         await invalidatePublicFeedCache();
 
         res.json({
-            post: serializePost(post, req.session.user.id),
+            post: serializePost(post, req.session.user),
             message: "Post updated.",
         });
     } catch (error) {
@@ -488,7 +504,7 @@ export async function likePost(req, res, next) {
             return res.status(404).json({ error: "Post not found." });
         }
 
-        const allowed = await canViewerSeeUserPosts(post.author, userId);
+        const allowed = await canViewerSeeUserPosts(post.author, req.session.user);
         if (!allowed) {
             return res.status(403).json({ error: "This account is private." });
         }
@@ -552,7 +568,10 @@ export async function deletePost(req, res, next) {
             return res.status(404).json({ error: "Post not found." });
         }
 
-        if (existing.authorId !== req.session.user.id) {
+        if (
+            existing.authorId !== req.session.user.id &&
+            req.session.user.role !== "ADMIN"
+        ) {
             return res.status(403).json({ error: "You can only delete your own posts." });
         }
 

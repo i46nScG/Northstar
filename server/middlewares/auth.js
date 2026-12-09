@@ -21,8 +21,24 @@ export const postLimiter = rateLimit({
 });
 
 export function requireAuth(req, res, next) {
-    if (!req.session.user) {
+    if (req.suspendedAccount) {
+        return res.status(403).json({ error: "Your account has been suspended." });
+    }
+    if (!req.session?.user) {
         return res.status(401).json({ error: "Authentication required." });
+    }
+    next();
+}
+
+export function requireAdmin(req, res, next) {
+    if (req.suspendedAccount) {
+        return res.status(403).json({ error: "Your account has been suspended." });
+    }
+    if (!req.session?.user) {
+        return res.status(401).json({ error: "Authentication required." });
+    }
+    if (req.session.user.role !== "ADMIN") {
+        return res.status(403).json({ error: "Administrator access required." });
     }
     next();
 }

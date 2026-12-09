@@ -22,6 +22,11 @@ enum NotificationType {
   REPLY
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id                     String         @id @default(cuid())
   username               String         @unique
@@ -30,6 +35,8 @@ model User {
   passwordHash           String
   bio                    String         @default("")
   isPrivate              Boolean        @default(false)
+  role                   Role           @default(USER)
+  isSuspended            Boolean        @default(false)
   createdAt              DateTime       @default(now())
   updatedAt              DateTime       @updatedAt
   posts                  Post[]

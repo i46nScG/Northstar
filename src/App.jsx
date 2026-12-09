@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as Label from "@radix-ui/react-label";
 import * as Separator from "@radix-ui/react-separator";
@@ -15,6 +15,7 @@ import {
     MagnifyingGlassIcon,
     PersonIcon,
 } from "@radix-ui/react-icons";
+import { ShieldCheck } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PostComposerModal } from "./components/PostComposer";
 import FeedPage from "./pages/FeedPage";
@@ -25,6 +26,12 @@ import RequestsPage from "./pages/RequestsPage";
 import SearchPage from "./pages/SearchPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import { PrivacyPage, TermsPage } from "./pages/LegalPage";
+
+const AdminPanelPage = lazy(() => import("./pages/AdminPanelPage"));
+
+function isAdminUser(user) {
+    return user?.role === "ADMIN";
+}
 
 async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -53,6 +60,7 @@ function getPageTitle(pathname) {
         "/notifications": "Notifications",
         "/settings": "Settings",
         "/requests": "Follow Requests",
+        "/panel": "Panel",
         "/terms": "Terms of Service",
         "/privacy": "Privacy Policy",
         "/login": "Sign In",
@@ -364,12 +372,16 @@ function AuthForm({ mode, onSubmit, loading, error, notice, onSwitch }) {
 }
 
 function ProfilePopup({ user, onLogout, loading, onClose }) {
+    const isAdmin = isAdminUser(user);
+
     return (
         <div className="account-popover">
             <div className="account-popover-user">
-                <div className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
+                <div className={`avatar ${isAdmin ? "avatar-admin" : ""}`}>
+                    {user.displayName.slice(0, 1).toUpperCase()}
+                </div>
                 <div>
-                    <strong>{user.displayName}</strong>
+                    <strong className={isAdmin ? "admin-display-name" : ""}>{user.displayName}</strong>
                     <span>@{user.username}</span>
                 </div>
             </div>
@@ -453,6 +465,15 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
                   label: "Profile",
                   icon: <PersonIcon />,
               },
+              ...(isAdminUser(user)
+                  ? [
+                        {
+                            to: "/panel",
+                            label: "Panel",
+                            icon: <ShieldCheck size={18} strokeWidth={1.9} aria-hidden="true" />,
+                        },
+                    ]
+                  : []),
               { to: "/settings", label: "Settings", icon: <GearIcon /> },
           ]
         : [
@@ -541,11 +562,13 @@ function Topbar({ user, onLogout, onCreatePost, loading, unreadCount = 0 }) {
                                 aria-expanded={profileMenuOpen}
                                 onClick={() => setProfileMenuOpen((open) => !open)}
                             >
-                                <div className="avatar">
+                                <div className={`avatar ${isAdminUser(user) ? "avatar-admin" : ""}`}>
                                     {user.displayName.slice(0, 1).toUpperCase()}
                                 </div>
                                 <span className="sidebar-profile-copy">
-                                    <strong>{user.displayName}</strong>
+                                    <strong className={isAdminUser(user) ? "admin-display-name" : ""}>
+                                        {user.displayName}
+                                    </strong>
                                     <small>@{user.username}</small>
                                 </span>
                                 <DotsHorizontalIcon />
@@ -671,6 +694,9 @@ function App() {
                 if (!active) return;
                 setCsrfToken(csrf.csrfToken);
                 setUser(auth.user);
+                if (auth.suspended) {
+                    setError("Your account has been suspended by an administrator.");
+                }
             } catch {
                 if (active) setError("Unable to connect to the server. Please refresh the page.");
             } finally {
@@ -911,7 +937,67 @@ function App() {
                 />
                 <Route
                     path="/admin"
-                    element={<Navigate to={user ? "/home" : "/login"} replace />}
+                    element={
+                        <Navigate
+                            to={user ? (isAdminUser(user) ? "/panel" : "/home") : "/login"}
+                            replace
+                        />
+                    }
+                />
+                <Route
+                    path="/panel"
+                    element={
+                        !user ? (
+                            <Navigate to="/login" replace />
+                        ) : !isAdminUser(user) ? (
+                            <Navigate to="/home" replace />
+                        ) : (
+                            <div className="dashboard">
+                                <Topbar
+                                    user={user}
+                                    onLogout={handleLogout}
+                                    onCreatePost={handleCreatePost}
+                                    loading={submitting}
+                                    unreadCount={unreadCount}
+                                />
+                                <PageContent key={location.pathname}>
+                                    <Suspense
+                                        fallback={
+                                            <main
+                                                className="page-container admin-panel-loading-skeleton"
+                                                role="status"
+                                                aria-label="Loading admin panel"
+                                                aria-busy="true"
+                                            >
+                                                <div className="admin-panel-loading-kpis" aria-hidden="true">
+                                                    {Array.from({ length: 4 }, (_, index) => (
+                                                        <div
+                                                            className="settings-card admin-panel-loading-kpi"
+                                                            key={index}
+                                                        >
+                                                            <span className="skeleton" />
+                                                            <span className="skeleton" />
+                                                            <span className="skeleton" />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div
+                                                    className="settings-card admin-panel-loading-chart"
+                                                    aria-hidden="true"
+                                                >
+                                                    <span className="skeleton" />
+                                                    <span className="skeleton" />
+                                                    <span className="skeleton" />
+                                                </div>
+                                            </main>
+                                        }
+                                    >
+                                        <AdminPanelPage user={user} apiRequest={apiRequest} />
+                                    </Suspense>
+                                </PageContent>
+                            </div>
+                        )
+                    }
                 />
                 <Route
                     path="/settings"

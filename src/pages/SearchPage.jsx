@@ -210,11 +210,7 @@ export default function SearchPage({ currentUser, apiRequest }) {
                                 <PostCard
                                     key={post.id}
                                     post={post}
-                                    onDelete={
-                                        currentUser && post.isOwner
-                                            ? handleDeletePost
-                                            : undefined
-                                    }
+                                    onDelete={currentUser ? handleDeletePost : undefined}
                                     onEdit={
                                         currentUser && post.isOwner
                                             ? handleEditPost

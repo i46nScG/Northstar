@@ -22,8 +22,10 @@ function parseFollowListLimit(rawLimit) {
     return Math.min(parsed, MAX_FOLLOW_LIST_LIMIT);
 }
 
-async function canViewFollowLists(targetUser, viewerId) {
-    if (!targetUser.isPrivate || viewerId === targetUser.id) return true;
+async function canViewFollowLists(targetUser, viewer) {
+    const viewerId = viewer?.id ?? null;
+    const isAdmin = viewer?.role === "ADMIN";
+    if (!targetUser.isPrivate || viewerId === targetUser.id || isAdmin) return true;
     if (!viewerId) return false;
 
     const follow = await prisma.follow.findUnique({
@@ -57,8 +59,8 @@ async function getFollowList(req, res, next, listType) {
             return res.status(404).json({ error: "User not found." });
         }
 
-        const viewerId = req.session.user?.id ?? null;
-        if (!(await canViewFollowLists(targetUser, viewerId))) {
+        const viewer = req.session?.user ?? null;
+        if (!(await canViewFollowLists(targetUser, viewer))) {
             return res.status(403).json({ error: "This account's follow lists are private." });
         }
 
@@ -84,6 +86,7 @@ async function getFollowList(req, res, next, listType) {
                         id: true,
                         username: true,
                         displayName: true,
+                        role: true,
                     },
                 },
             },
@@ -266,6 +269,7 @@ export async function getFollowRequests(req, res, next) {
                         username: true,
                         displayName: true,
                         bio: true,
+                        role: true,
                     },
                 },
             },

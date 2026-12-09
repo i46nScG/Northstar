@@ -20,6 +20,7 @@ export async function getNotifications(req, res, next) {
                             id: true,
                             username: true,
                             displayName: true,
+                            role: true,
                         },
                     },
                     post: {
