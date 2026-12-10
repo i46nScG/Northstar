@@ -5,13 +5,13 @@ const effectiveDate = "December 10, 2026";
 const termsPolicy = {
     title: "Terms of Service",
     introduction:
-        "These Terms govern your use of this Northstar text-only social network, including its profiles, posts, replies, follows, search, notifications, and moderation features. This instance is operated by [TODO: insert the operator's legal name and contact details].",
+        "These Terms govern your use of this Northstar text-only social network, including its profiles, posts, replies, follows, search, notifications, and moderation features. This instance is operated by Harmony Hub.",
     sections: [
         {
             heading: "Accepting these terms and eligibility",
             paragraphs: [
                 "When you create an account, you must confirm that you agree to these Terms and the Privacy Policy. The registration process requires both confirmations but does not retain a separate consent record or timestamp.",
-                "[TODO: The operator must set the minimum age and any eligibility requirements for this instance, taking applicable law into account.]",
+                "You must be at least 13 years old, or the minimum age required by your country, to use Northstar.",
             ],
         },
         {
@@ -53,8 +53,8 @@ const termsPolicy = {
         {
             heading: "Operator, governing law, and contact",
             paragraphs: [
-                "Operator: [TODO: insert the operator's legal name and postal address]. Contact: [TODO: insert a monitored email address or other reliable contact method]. Governing law and venue: [TODO: identify the applicable country or jurisdiction and venue after legal review].",
-                "These Terms are effective as of the date shown above. The operator may update them by publishing a revised version here. [TODO: specify how users will be notified of material changes, if required.]",
+                "Operator: Harmony Hub, Indonesia. Contact: harmonyhub.id@gmail.com. Governing law and venue: These details have not yet been designated.",
+                "These Terms are effective as of the date shown above. The operator may update them by publishing a revised version here. Users will be notified by a notice on the sign-in page at least 30 days before material changes take effect.",
             ],
         },
     ],
@@ -63,7 +63,7 @@ const termsPolicy = {
 const privacyPolicy = {
     title: "Privacy Policy",
     introduction:
-        "This policy describes the information handled by this Northstar instance, how the application uses it, and what is visible to other users. The instance operator is [TODO: insert the operator's legal name and contact details].",
+        "This policy describes the information handled by this Northstar instance, how the application uses it, and what is visible to other users. The instance operator is Harmony Hub.",
     sections: [
         {
             heading: "Information Northstar stores",
@@ -100,18 +100,18 @@ const privacyPolicy = {
         {
             heading: "Service providers and external requests",
             paragraphs: [
-                "PostgreSQL stores account and social-network records. The database host and its location depend on the operator's configuration: [TODO: identify the database provider, hosting region, and any relevant cross-border processing for this deployment].",
+                "PostgreSQL stores account and social-network records. The operator currently discloses the database as Neon-hosted in the Frankfurt region. The actual provider, region, and cross-border processing details are the operator's responsibility to keep accurate.",
                 "Upstash Redis is used by this application for server-side login sessions and a public-feed cache. The feed cache contains serialized public posts and is configured to expire after 30 seconds. Session records are configured to expire with their session cookie, whose maximum age is 24 hours.",
                 "Cloudflare Turnstile is used on registration and login to help detect automated traffic. The browser loads Turnstile resources from Cloudflare, and the server sends the verification secret and challenge response token to Cloudflare's verification endpoint. Cloudflare may process associated browser and connection data under its own practices.",
                 "The site requests the DM Sans and Manrope fonts from Google Fonts. A browser making those requests sends standard connection information to Google.",
-                "The application is configured for Vercel deployment. If this instance is hosted on Vercel, Vercel processes requests and may create platform logs. The actual hosting provider and its log practices depend on the operator's deployment: [TODO: name the hosting provider and describe applicable operational-log retention]. The operator-selected PostgreSQL provider may also process data to provide the database.",
+                "The application is configured for Vercel deployment. If this instance is hosted on Vercel, Vercel processes requests and may create platform logs. The actual hosting provider and platform-log retention must be confirmed against the deployment settings. The operator-selected PostgreSQL provider may also process data to provide the database.",
                 "The codebase does not include an OAuth provider, email delivery service, payment processor, advertising network, or third-party analytics service. The administrator dashboard does compute operational summaries from Northstar account and activity data.",
             ],
         },
         {
             heading: "Server logs and IP addresses",
             paragraphs: [
-                "The application uses the request IP address for login and registration rate limiting. It writes server errors to the runtime console; the hosting platform may retain application or request logs under its own settings. The application does not define a separate retention period for those logs. [TODO: confirm what request, IP, and error data the deployment platform logs and how long it is retained.]",
+                "The application uses the request IP address for login and registration rate limiting. It writes server errors to the runtime console; the hosting platform may retain application or request logs under its own settings. The application does not define a separate retention period for those logs.",
                 "Information is also shared as needed with the service providers described above, with users according to profile and post visibility, and with administrators using moderation tools. The operator may disclose information when legally required or when reasonably necessary to protect the service and its users, subject to applicable law.",
             ],
         },
@@ -119,16 +119,16 @@ const privacyPolicy = {
             heading: "Retention, deletion, and your choices",
             paragraphs: [
                 "Account and social-network records remain in the database until changed or removed by an administrator. You can edit profile details, username, email, and password; change privacy settings; and edit or delete your posts and replies. Deleting an account through the admin tools removes associated records according to database relationships, including posts, follows, likes, and notifications.",
-                "The application has no self-service account deletion or data-export feature. To request account or data removal, contact the operator at [TODO: insert a monitored privacy/contact email address]. The operator should specify how it handles backups and copies held by service providers: [TODO: add verified backup and deletion timeframes].",
+                "The application has no self-service account deletion or data-export feature. To request account or data removal, contact the Harmony Hub Discord server: https://discord.gg/ZUahYpXXBD. The operator states that active data is removed within 30 days and encrypted database backups are deleted within 90 days.",
                 "Session records have a maximum configured lifetime of 24 hours, and public-feed cache records expire after 30 seconds. The application does not define a general retention period for account data or database backups.",
             ],
         },
         {
             heading: "Children, applicable rights, and policy updates",
             paragraphs: [
-                "The application does not currently ask for or verify a user's age. [TODO: the operator must define an age policy and any required protections for children under the laws applicable to this deployment.]",
-                "Privacy rights and request procedures depend on the operator's location and the laws that apply. [TODO: identify the operator's jurisdiction and add any required rights, response deadlines, and complaint authority information.]",
-                "This policy is effective as of the date shown above. Material updates will be published on this page. Contact the operator at [TODO: insert the operator's privacy contact details] with questions or requests.",
+                "The application does not currently ask for or verify a user's age. Users under 18 must have parental or guardian consent where local law requires it.",
+                "Privacy rights and request procedures depend on the operator's location and the laws that apply. Where applicable, residents of the European Economic Area may request access, correction, deletion, restriction, or portability and may contact their local supervisory authority. The operator states that requests are answered within 30 days.",
+                "This policy is effective as of the date shown above. Material updates will be published on this page. Contact the operator at harmonyhub.id@gmail.com with questions or requests.",
             ],
         },
     ],
