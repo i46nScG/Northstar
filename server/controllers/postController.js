@@ -6,6 +6,8 @@ import {
 } from "../utils/cache.js";
 import { createNotification } from "../utils/notifications.js";
 import { buildPostSelect, serializePost } from "../utils/postHelpers.js";
+import { parseBoundedInteger } from "../utils/pagination.js";
+import { canViewerSeeUserPosts } from "../utils/privacy.js";
 import { createPostSchema, formatZodError } from "../utils/validation.js";
 
 const DEFAULT_LIMIT = 20;
@@ -13,29 +15,31 @@ const MAX_LIMIT = 50;
 const FEED_CANDIDATE_LIMIT = 250;
 
 function parseLimit(rawLimit) {
-    const parsed = Number.parseInt(String(rawLimit ?? DEFAULT_LIMIT), 10);
-    if (Number.isNaN(parsed) || parsed < 1) return DEFAULT_LIMIT;
-    return Math.min(parsed, MAX_LIMIT);
+    return parseBoundedInteger(rawLimit, DEFAULT_LIMIT, 1, MAX_LIMIT);
 }
 
-async function canViewerSeeUserPosts(targetUser, viewer) {
-    const viewerId = typeof viewer === "string" ? viewer : viewer?.id ?? null;
-    const isAdmin = typeof viewer === "object" && viewer !== null && viewer.role === "ADMIN";
-    if (!targetUser.isPrivate || isAdmin) return true;
-    if (!viewerId) return false;
-    if (viewerId === targetUser.id) return true;
+function parseTextPostRequest(req) {
+    if (!req.is("application/json")) {
+        return {
+            error:
+                "Only text-only JSON posts are supported. Media uploads are not allowed.",
+        };
+    }
 
-    const follow = await prisma.follow.findUnique({
-        where: {
-            followerId_followingId: {
-                followerId: viewerId,
-                followingId: targetUser.id,
-            },
-        },
-        select: { status: true },
-    });
+    const parsed = createPostSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        return { error: formatZodError(parsed.error) };
+    }
 
-    return follow?.status === "ACCEPTED";
+    return { content: parsed.data.content };
+}
+
+function parsePostContent(req) {
+    const parsed = createPostSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        return { error: formatZodError(parsed.error) };
+    }
+    return { content: parsed.data.content };
 }
 
 export async function getHomeFeed(req, res, next) {
@@ -350,20 +354,15 @@ export async function getPostDetail(req, res, next) {
 
 export async function createPost(req, res, next) {
     try {
-        if (!req.is("application/json")) {
-            return res.status(415).json({
-                error: "Only text-only JSON posts are supported. Media uploads are not allowed.",
-            });
-        }
-
-        const parsed = createPostSchema.safeParse(req.body ?? {});
-        if (!parsed.success) {
-            return res.status(400).json({ error: formatZodError(parsed.error) });
+        const parsed = parseTextPostRequest(req);
+        if (parsed.error) {
+            const status = req.is("application/json") ? 400 : 415;
+            return res.status(status).json({ error: parsed.error });
         }
 
         const post = await prisma.post.create({
             data: {
-                content: parsed.data.content,
+                content: parsed.content,
                 authorId: req.session.user.id,
             },
             select: buildPostSelect(req.session.user.id),
@@ -406,14 +405,14 @@ export async function createReply(req, res, next) {
             return res.status(403).json({ error: "You cannot reply to this private post." });
         }
 
-        const parsed = createPostSchema.safeParse(req.body ?? {});
-        if (!parsed.success) {
-            return res.status(400).json({ error: formatZodError(parsed.error) });
+        const parsed = parsePostContent(req);
+        if (parsed.error) {
+            return res.status(400).json({ error: parsed.error });
         }
 
         const reply = await prisma.post.create({
             data: {
-                content: parsed.data.content,
+                content: parsed.content,
                 authorId: req.session.user.id,
                 parentId: parent.id,
             },
@@ -465,14 +464,14 @@ export async function updatePost(req, res, next) {
             return res.status(403).json({ error: "You can only edit your own posts." });
         }
 
-        const parsed = createPostSchema.safeParse(req.body ?? {});
-        if (!parsed.success) {
-            return res.status(400).json({ error: formatZodError(parsed.error) });
+        const parsed = parsePostContent(req);
+        if (parsed.error) {
+            return res.status(400).json({ error: parsed.error });
         }
 
         const post = await prisma.post.update({
             where: { id: postId },
-            data: { content: parsed.data.content },
+            data: { content: parsed.content },
             select: buildPostSelect(req.session.user.id),
         });
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RequestsSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 export default function RequestsPage({ apiRequest }) {
     const [requests, setRequests] = useState([]);
@@ -12,14 +13,9 @@ export default function RequestsPage({ apiRequest }) {
         let active = true;
         setLoading(true);
 
-        fetch("/api/follows/requests", { credentials: "same-origin" })
-            .then(async (res) => {
-                const json = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(json.error || "Failed to load requests.");
-                }
-                return json;
-            })
+        fetchApi("/api/follows/requests", {
+            fallbackError: "Failed to load requests.",
+        })
             .then((data) => {
                 if (active) setRequests(data.requests || []);
             })

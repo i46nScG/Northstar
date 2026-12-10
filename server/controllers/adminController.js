@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 import { invalidatePublicFeedCache } from "../utils/cache.js";
+import { parsePagePagination } from "../utils/pagination.js";
 import { formatZodError } from "../utils/validation.js";
 
 const updateRoleSchema = z.object({
@@ -14,13 +15,6 @@ const updateSuspensionSchema = z.object({
         required_error: "isSuspended must be a boolean.",
     }),
 });
-
-function parsePagination(query, defaultLimit = 15, maxLimit = 50) {
-    const page = Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1);
-    const rawLimit = Number.parseInt(String(query.limit ?? defaultLimit), 10) || defaultLimit;
-    const limit = Math.min(Math.max(1, rawLimit), maxLimit);
-    return { page, limit, skip: (page - 1) * limit };
-}
 
 function buildDailyBuckets(days) {
     const now = new Date();
@@ -183,7 +177,7 @@ export async function getAdminUsers(req, res, next) {
     try {
         const q = String(req.query.q || "").trim();
         const filter = String(req.query.filter || "all").toLowerCase();
-        const { page, limit, skip } = parsePagination(req.query, 15, 50);
+        const { page, limit, skip } = parsePagePagination(req.query, 15, 50);
 
         const cleanQuery = q.startsWith("@") ? q.slice(1) : q;
 
@@ -564,7 +558,7 @@ export async function getAdminPosts(req, res, next) {
     try {
         const q = String(req.query.q || "").trim();
         const type = String(req.query.type || "all").toLowerCase();
-        const { page, limit, skip } = parsePagination(req.query, 15, 50);
+        const { page, limit, skip } = parsePagePagination(req.query, 15, 50);
 
         const cleanQuery = q.startsWith("@") ? q.slice(1) : q;
 

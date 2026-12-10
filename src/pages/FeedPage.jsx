@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PostComposer from "../components/PostComposer";
 import PostCard from "../components/PostCard";
 import { PostSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }) {
     const [posts, setPosts] = useState([]);
@@ -13,14 +14,9 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
 
     const loadFeed = useCallback(async (cursor = null) => {
         const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=20` : "?limit=20";
-        const res = await fetch(`/api/posts${query}`, {
-            credentials: "same-origin",
+        return fetchApi(`/api/posts${query}`, {
+            fallbackError: "Failed to load feed.",
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            throw new Error(data.error || "Failed to load feed.");
-        }
-        return data;
     }, []);
 
     useEffect(() => {

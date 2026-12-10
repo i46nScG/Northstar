@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
 import { SearchSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 export default function SearchPage({ currentUser, apiRequest }) {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -30,16 +31,9 @@ export default function SearchPage({ currentUser, apiRequest }) {
         setLoading(true);
         setError("");
 
-        fetch(`/api/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(activeType)}`, {
-            credentials: "same-origin",
+        fetchApi(`/api/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(activeType)}`, {
+            fallbackError: "Search failed.",
         })
-            .then(async (res) => {
-                const json = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(json.error || "Search failed.");
-                }
-                return json;
-            })
             .then((data) => {
                 if (active) {
                     setResults({

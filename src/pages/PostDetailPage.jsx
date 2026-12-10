@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
 import { PostDetailSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 const MAX_LENGTH = 500;
 
@@ -24,16 +25,9 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
         setLoading(true);
         setError("");
 
-        fetch(`/api/posts/${encodeURIComponent(id)}`, {
-            credentials: "same-origin",
+        fetchApi(`/api/posts/${encodeURIComponent(id)}`, {
+            fallbackError: "Failed to load post.",
         })
-            .then(async (res) => {
-                const json = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(json.error || "Failed to load post.");
-                }
-                return json;
-            })
             .then((data) => {
                 if (!active) return;
                 setPost(data.post);

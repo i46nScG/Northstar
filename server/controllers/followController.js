@@ -1,5 +1,7 @@
 import { prisma } from "../config/prisma.js";
 import { createNotification } from "../utils/notifications.js";
+import { parseBoundedInteger } from "../utils/pagination.js";
+import { canViewFollowLists } from "../utils/privacy.js";
 
 const DEFAULT_FOLLOW_LIST_LIMIT = 20;
 const MAX_FOLLOW_LIST_LIMIT = 50;
@@ -17,28 +19,12 @@ async function getFollowingCount(userId) {
 }
 
 function parseFollowListLimit(rawLimit) {
-    const parsed = Number.parseInt(String(rawLimit ?? DEFAULT_FOLLOW_LIST_LIMIT), 10);
-    if (Number.isNaN(parsed) || parsed < 1) return DEFAULT_FOLLOW_LIST_LIMIT;
-    return Math.min(parsed, MAX_FOLLOW_LIST_LIMIT);
-}
-
-async function canViewFollowLists(targetUser, viewer) {
-    const viewerId = viewer?.id ?? null;
-    const isAdmin = viewer?.role === "ADMIN";
-    if (!targetUser.isPrivate || viewerId === targetUser.id || isAdmin) return true;
-    if (!viewerId) return false;
-
-    const follow = await prisma.follow.findUnique({
-        where: {
-            followerId_followingId: {
-                followerId: viewerId,
-                followingId: targetUser.id,
-            },
-        },
-        select: { status: true },
-    });
-
-    return follow?.status === "ACCEPTED";
+    return parseBoundedInteger(
+        rawLimit,
+        DEFAULT_FOLLOW_LIST_LIMIT,
+        1,
+        MAX_FOLLOW_LIST_LIMIT,
+    );
 }
 
 async function getFollowList(req, res, next, listType) {

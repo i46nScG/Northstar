@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { NotificationSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 function getNotificationText(type) {
     switch (type) {
@@ -28,14 +29,9 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
         let active = true;
         setLoading(true);
 
-        fetch("/api/notifications", { credentials: "same-origin" })
-            .then(async (res) => {
-                const json = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(json.error || "Failed to load notifications.");
-                }
-                return json;
-            })
+        fetchApi("/api/notifications", {
+            fallbackError: "Failed to load notifications.",
+        })
             .then((data) => {
                 if (!active) return;
                 setNotifications(data.notifications || []);

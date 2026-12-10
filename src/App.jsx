@@ -18,6 +18,8 @@ import {
 } from "@radix-ui/react-icons";
 import { ShieldCheck } from "lucide-react";
 import { ThemeProvider } from "./context/ThemeContext";
+import { apiRequest as apiRequestBase } from "./utils/api";
+import useUnreadNotifications from "./hooks/useUnreadNotifications";
 import { PostComposerModal } from "./components/PostComposer";
 import FeedPage from "./pages/FeedPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -35,24 +37,7 @@ function isAdminUser(user) {
     return user?.role === "ADMIN";
 }
 
-async function request(url, options = {}) {
-    const response = await fetch(url, {
-        credentials: "same-origin",
-        ...options,
-        headers: {
-            ...(options.body ? { "Content-Type": "application/json" } : {}),
-            ...(options.headers ?? {}),
-        },
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(data.error || "Something went wrong.");
-    }
-
-    return data;
-}
+const request = apiRequestBase;
 
 function getPageTitle(pathname) {
     const path = pathname.replace(/\/+$/, "") || "/";
@@ -678,7 +663,7 @@ function App() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [unreadCount, setUnreadCount] = useUnreadNotifications(user, request);
     const [createdPost, setCreatedPost] = useState(null);
 
     useEffect(() => {
@@ -691,30 +676,6 @@ function App() {
         setCsrfToken(data.csrfToken);
         return data.csrfToken;
     }, []);
-
-    useEffect(() => {
-        if (!user) {
-            setUnreadCount(0);
-            return;
-        }
-
-        let active = true;
-        async function fetchUnread() {
-            try {
-                const data = await request("/api/notifications");
-                if (active) setUnreadCount(data.unreadCount ?? 0);
-            } catch {
-                // Ignore polling errors silently
-            }
-        }
-
-        fetchUnread();
-        const intervalId = window.setInterval(fetchUnread, 30000);
-        return () => {
-            active = false;
-            window.clearInterval(intervalId);
-        };
-    }, [user]);
 
     useEffect(() => {
         let active = true;
@@ -743,30 +704,6 @@ function App() {
             active = false;
         };
     }, []);
-
-    useEffect(() => {
-        if (!user) {
-            setUnreadCount(0);
-            return;
-        }
-
-        let active = true;
-        async function fetchUnread() {
-            try {
-                const data = await request("/api/notifications");
-                if (active) setUnreadCount(data.unreadCount ?? 0);
-            } catch {
-                // Ignore polling errors silently
-            }
-        }
-
-        fetchUnread();
-        const intervalId = window.setInterval(fetchUnread, 30000);
-        return () => {
-            active = false;
-            window.clearInterval(intervalId);
-        };
-    }, [user]);
 
     useEffect(() => {
         setError("");

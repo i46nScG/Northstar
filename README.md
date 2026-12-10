@@ -1,67 +1,133 @@
-# Northstar — Text-Only Social Network
+# Northstar
 
-Northstar is a text-only social app built with React 19, React Router 7, Vite, Express 5, Prisma ORM 7, PostgreSQL, and Upstash Redis.
+Northstar is a text-only social network with a responsive interface inspired by X. Users can publish posts and replies, follow public or private accounts, and take part in conversations. The application also includes search, notifications, account settings, legal pages, and an administrator panel for moderation and analytics.
+
+## Features
+
+- Account registration, login, and session-based authentication
+- Text-only posts and replies, with editing, deletion, likes, and a paginated feed
+- Public and private profiles, follow requests, and follower/following lists
+- User and post search
+- Notifications and unread counts
+- Account settings and light/dark themes
+- Responsive desktop and mobile navigation, plus a mobile post composer
+- Terms of Service and Privacy Policy pages with registration consent
+- Admin roles, account moderation, content moderation, and analytics at `/panel`
+- Loading skeletons for supported data-driven pages
+
+## Technology
+
+- **Frontend:** React 19, React Router 7, Vite, and CSS variables
+- **Backend:** Node.js and Express 5
+- **Database:** PostgreSQL with Prisma ORM 7 and checked-in SQL migrations
+- **Sessions:** `express-session` with an Upstash Redis-backed store
+- **Validation and security:** Zod, CSRF protection, rate limiting, Helmet, and Cloudflare Turnstile
+- **Testing:** Vitest, Supertest, and Testing Library
+- **Deployment:** Vercel serves the Vite build and forwards API routes to the Express handler
+
+## Project layout
+
+```text
+api/                 Vercel Express function entry point
+prisma/              Prisma schema and database migrations
+server/
+  config/            Prisma and Redis/session setup
+  controllers/       HTTP controllers
+  middlewares/       Authentication, CSRF, and Turnstile checks
+  routes/            Express API route definitions
+  utils/             Shared validation, privacy, pagination, and response helpers
+src/
+  components/        Shared React UI components
+  context/           Theme context
+  hooks/             Shared React hooks
+  pages/             Route-level pages
+  utils/             Shared frontend API helper
+tests/               Unit and HTTP integration regression tests
+```
+
+Recent maintenance work consolidated shared privacy and pagination checks on the server, added a shared frontend API helper, and extracted unread-notification polling into a hook. Regression tests cover these shared behaviors alongside key authentication, posting, privacy, and admin API flows.
 
 ## Requirements
 
 - Node.js 20.19+, 22.12+, or 24+
 - npm
-- A PostgreSQL database, such as Neon
-- An Upstash Redis database
+- PostgreSQL
+- An Upstash Redis database for local application sessions
+- Cloudflare Turnstile keys for registration and login in a real environment
 
-## Run locally
+## Local development
+
+1. Install dependencies and make a private development environment file from the single checked-in template:
+
+    ```bash
+    npm install
+    cp .env.example .env.development
+    ```
+
+2. Create a **separate local development database** (do not use a production database):
+
+    ```bash
+    createdb northstar_dev
+    ```
+
+3. Edit `.env.development`. Set `DATABASE_URL` to the local `northstar_dev` database, and provide development-only Upstash credentials, a session secret of at least 32 characters, and Turnstile keys. Keep `.env.development` private; it is ignored by Git.
+
+    The required variables are:
+
+    ```dotenv
+    DATABASE_URL="postgresql://<user>:<password>@localhost:5432/northstar_dev?schema=public"
+    UPSTASH_REDIS_REST_URL=https://<your-development-database>.upstash.io
+    UPSTASH_REDIS_REST_TOKEN=<development-token>
+    SESSION_SECRET=<random-secret-at-least-32-characters>
+    VITE_TURNSTILE_SITE_KEY=<turnstile-site-key>
+    TURNSTILE_SECRET_KEY=<turnstile-secret-key>
+    ```
+
+    `VITE_TURNSTILE_SITE_KEY` is included in the frontend build and is public. `TURNSTILE_SECRET_KEY` is server-only; do not expose it with a `VITE_` prefix.
+
+4. Apply migrations to the development database and start the API and frontend:
+
+    ```bash
+    npm run dev:db:deploy
+    npm run dev
+    ```
+
+    - Frontend: http://localhost:5173
+    - API: http://localhost:3000
+
+    Vite proxies `/api` requests to Express. Check the development migration connection with `npm run dev:db:status`.
+
+The development server and development database scripts load `.env.development`. The checked-in `.env.example` is the shared template; copy it to the filename required by the environment you are configuring.
+
+## Tests and build
+
+Run the automated regression suite and production build with:
 
 ```bash
-npm install
-cp .env.development.example .env.development
+npm test
+npm run build
 ```
 
-Use a **separate local PostgreSQL database** named `northstar_dev` and a **separate Upstash Redis database** for development. Do not copy production connection strings or reuse the production Upstash database. Create the local PostgreSQL database if it does not exist (for example, `createdb northstar_dev`), then set these values in `.env.development`:
+The integration tests modify and clean records in a dedicated PostgreSQL database named `northstar_test`. They refuse to run if the configured database URL does not identify that exact database. Do not point tests at development or production data.
 
-```dotenv
-DATABASE_URL="postgresql://postgres:your-local-password@localhost:5432/northstar_dev?schema=public"
-UPSTASH_REDIS_REST_URL=https://your-development-database.upstash.io
-UPSTASH_REDIS_REST_TOKEN=your-development-upstash-redis-rest-token
-SESSION_SECRET=your-random-secret-at-least-32-characters
-VITE_TURNSTILE_SITE_KEY=your-cloudflare-turnstile-site-key
-TURNSTILE_SECRET_KEY=your-cloudflare-turnstile-secret-key
-```
-
-Replace the example database credentials, Upstash URL/token, session secret, and Turnstile keys with development-only values. Keep `.env.development` private; it is ignored by Git. The existing `.env` is not used by the development server or the development migration commands.
-
-Apply the checked-in migrations to the development database, then start both the Express API and Vite frontend:
+Create and migrate a local test database before running the suite:
 
 ```bash
-npm run dev:db:deploy
-npm run dev
+createdb northstar_test
+export TEST_DATABASE_URL="postgresql://<local-user>@localhost/northstar_test?host=/var/run/postgresql&schema=public"
+DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+npm test
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:3000
+Use your local PostgreSQL role and socket in `TEST_DATABASE_URL`. Its database name must be exactly `northstar_test`; test setup checks both the URL and the actual connected database before any test runs. The test suite uses an in-memory session store and mocks Turnstile; it does not verify connectivity to external Redis or Cloudflare services.
 
-Check the migration connection with `npm run dev:db:status`. The Vite development server proxies `/api` requests to Express. `npm run build` generates Prisma Client and builds the frontend.
+`npm run build` generates the Prisma Client and creates the Vite production build in `dist/`.
 
-## Deploy to Vercel
+## Deployment to Vercel
 
-1. Import the repository as a Vercel project. The build command and output directory are configured in `vercel.json`.
-2. Set `DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SESSION_SECRET` in Vercel Project Settings for every environment you use. Also set `TURNSTILE_SECRET_KEY` (server-only) and `VITE_TURNSTILE_SITE_KEY` (public frontend build variable) for each environment. Set these before deploying so Vite includes the site key in the build, then redeploy whenever it changes.
-3. Use the pooled PostgreSQL connection URL from Neon for serverless runtime access. Keep all credentials in Vercel environment variables, never in source control.
-4. Run `npx prisma migrate deploy` against the target database whenever new migrations are added, then deploy the app.
+1. Import the repository as a Vercel project. `vercel.json` configures `npm run build`, the `dist` output directory, API forwarding, and client-side route fallback.
+2. Configure `DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `SESSION_SECRET`, `TURNSTILE_SECRET_KEY`, and `VITE_TURNSTILE_SITE_KEY` in Vercel for each required environment. The frontend site key is public; keep all other credentials private.
+3. Use a pooled PostgreSQL connection suitable for serverless runtime access. Keep secrets in Vercel environment variables, never in source control.
+4. Whenever migrations are added, apply them to the intended deployment database with `npx prisma migrate deploy`, then deploy the application.
 
-Create a Turnstile widget in Cloudflare and allow the deployed hostname (and `localhost` for local development if needed). Put its site key in `VITE_TURNSTILE_SITE_KEY`; this key is intentionally exposed to browsers. Put its secret key in `TURNSTILE_SECRET_KEY`; never prefix the secret with `VITE_` or expose it in frontend code. For local development, set both values in the private `.env.development` file.
-
-The `api/express.js` function forwards API requests to the Express application through an explicit rewrite in `vercel.json`. This avoids relying on catch-all function file mapping. Vercel serves the Vite build from `dist`; the second rewrite supports direct navigation to React Router pages.
-
-If a deployed function reports that `DATABASE_URL` is missing, add the Neon PostgreSQL connection string as the `DATABASE_URL` environment variable in Vercel for the affected environment (Production, Preview, or Development), then redeploy. Do not expose the connection string in source control or logs.
-
-## Features
-
-- Account registration, login, and session-based authentication
-- Text-only posts and replies, likes, editing and deletion, and feed
-- Public/private profiles, follow requests, and follower/following lists
-- User and post search
-- Notifications
-- Administrator role, verified Admin badge, private-account moderation access, and `/panel` dashboard with analytics charts, user/follow management, and content moderation
-- Public Terms of Service and Privacy Policy pages with required registration consent
-- Dark and light themes
-- Responsive layout and page/interactions animations
+Configure the Cloudflare Turnstile widget to allow the deployed hostname. If `DATABASE_URL` is reported missing by a deployed function, set it for the affected Vercel environment and redeploy. Never include connection strings in source control or logs.

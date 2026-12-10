@@ -1,57 +1,60 @@
 import { Link } from "react-router-dom";
 
-const effectiveDate = "December 8, 2026";
+const effectiveDate = "December 10, 2026";
 
 const termsPolicy = {
     title: "Terms of Service",
     introduction:
-        "Northstar is a text-only social network for sharing short posts, replying, liking, and following people. These terms apply when you use this Northstar service.",
+        "These Terms govern your use of this Northstar text-only social network, including its profiles, posts, replies, follows, search, notifications, and moderation features. This instance is operated by [TODO: insert the operator's legal name and contact details].",
     sections: [
         {
-            heading: "Your account",
+            heading: "Accepting these terms and eligibility",
             paragraphs: [
-                "Registration asks for an email address, a display name, and a unique username. Usernames are 3 to 24 characters and may contain lowercase letters, numbers, and underscores. Northstar does not currently verify email ownership. Keep your password private and use your account responsibly.",
-                "You can update your profile, email address, password, and account privacy setting in Settings.",
+                "When you create an account, you must confirm that you agree to these Terms and the Privacy Policy. The registration process requires both confirmations but does not retain a separate consent record or timestamp.",
+                "[TODO: The operator must set the minimum age and any eligibility requirements for this instance, taking applicable law into account.]",
             ],
         },
         {
-            heading: "Posts and conduct",
+            heading: "Accounts and account security",
             paragraphs: [
-                "Posts and replies are text-only and limited to 500 characters. Image, video, and other media uploads are not supported.",
-                "You are responsible for what you post and how you use Northstar. Do not use the service to break the law, threaten or harass others, impersonate someone, spam people, violate another person's rights, or interfere with the service.",
+                "Registration requires a unique username, display name, email address, and password. Usernames must be 3–24 characters and use lowercase letters, numbers, or underscores. Display names may be up to 50 characters. Passwords must be 8–72 characters. Signup currently accepts addresses from a configured set of email providers; Northstar does not verify email ownership or provide an email-based password reset.",
+                "You can change your username, display name, bio, email address, password, and account privacy setting in Settings. You are responsible for keeping your password secure and for activity performed through your account.",
             ],
         },
         {
-            heading: "Visibility and interactions",
+            heading: "Posts, replies, and your responsibilities",
             paragraphs: [
-                "Posts from public accounts can be viewed without signing in. For a private account, posts are limited to the account owner and followers whose requests have been accepted. A pending follow request does not grant access.",
-                "People who can see your posts may copy or share them outside Northstar. Account privacy cannot control what someone does with content they have already seen.",
+                "Posts and replies are text-only and limited to 500 characters. Image, video, attachment, and other media uploads are not supported. You are responsible for the content you submit and must have the rights and permissions needed to post it.",
+                "Do not use Northstar to violate the law or another person's rights, threaten or harass people, impersonate others, send spam, attempt to disrupt or gain unauthorized access to the service, or evade its security and rate limits.",
             ],
         },
         {
-            heading: "Your content",
+            heading: "Content rights and removal",
             paragraphs: [
-                "You keep your rights to the content you create. You give the Northstar operator permission to store, process, and display that content as needed to provide the service and according to your visibility settings.",
-                "You can delete posts and replies you created. Deleting a post may also remove its replies and related interactions. Public feed copies may remain in a short-lived cache for up to 30 seconds. Copies already seen or made by other people cannot be recalled.",
+                "You retain any rights you have in content you create. You grant the instance operator a non-exclusive permission to host, store, reproduce, and display that content as needed to operate Northstar, including showing it to the audiences allowed by your privacy settings and enabling search, feeds, replies, and moderation.",
+                "You can edit or delete your own posts and replies. Deleting a post can also delete its replies and related records. The operator's administrators can remove content and can suspend, reactivate, or delete accounts. Deleting content cannot recall copies already viewed, copied, or shared by others. A public-feed cache may retain a copy for up to 30 seconds.",
             ],
         },
         {
-            heading: "How the feed works",
+            heading: "Privacy and interactions",
             paragraphs: [
-                "The home feed may rank recent posts using their age, likes, replies, and whether you follow the author. Ranking does not change the visibility rules for public and private accounts.",
-                "Northstar may limit some actions to protect the service from excessive or abusive use.",
+                "Public-account posts may be shown in public feeds and search results. Private-account posts are available to the account owner, accepted followers, and administrators using moderation access. A pending follow request does not grant access. Private follower and following lists are available to the owner, accepted followers, and administrators.",
+                "People who can view content may copy or share it outside Northstar. Privacy settings cannot control copies made after content has been viewed. The home feed can rank eligible posts based on recency, likes, replies, and whether you follow the author.",
             ],
         },
         {
-            heading: "Service changes",
+            heading: "Limits, moderation, and availability",
             paragraphs: [
-                "Northstar is provided as available. Features may change, and uninterrupted access or permanent preservation of content is not guaranteed.",
+                "To limit abuse, the service rate-limits failed login and registration attempts by request IP address and limits post and reply creation to 30 requests per account in a 15-minute period. These limits may temporarily prevent an action.",
+                "Administrators can review user and content information, including private-account content, for moderation. They can suspend or reactivate accounts, remove accounts, posts, or follow relationships, and change administrator roles. Northstar is provided as available; uninterrupted access, permanent availability, and preservation of content are not guaranteed.",
+                "Northstar currently has no paid features, subscriptions, or in-app purchases.",
             ],
         },
         {
-            heading: "Questions",
+            heading: "Operator, governing law, and contact",
             paragraphs: [
-                "Northstar is operated by the person or organization hosting this instance. Contact that operator through the contact method provided for this deployment if you have questions about these terms.",
+                "Operator: [TODO: insert the operator's legal name and postal address]. Contact: [TODO: insert a monitored email address or other reliable contact method]. Governing law and venue: [TODO: identify the applicable country or jurisdiction and venue after legal review].",
+                "These Terms are effective as of the date shown above. The operator may update them by publishing a revised version here. [TODO: specify how users will be notified of material changes, if required.]",
             ],
         },
     ],
@@ -60,69 +63,72 @@ const termsPolicy = {
 const privacyPolicy = {
     title: "Privacy Policy",
     introduction:
-        "This policy explains what information Northstar handles, how the service uses it, and what other people can see. Northstar is operated by the person or organization hosting this instance.",
+        "This policy describes the information handled by this Northstar instance, how the application uses it, and what is visible to other users. The instance operator is [TODO: insert the operator's legal name and contact details].",
     sections: [
         {
-            heading: "Information you provide",
+            heading: "Information Northstar stores",
             paragraphs: [
-                "When you register, Northstar receives your username, display name, email address, and password. Passwords are stored as bcrypt hashes, not as plain text. You can also add a bio and choose whether your account is public or private.",
-                "Northstar stores the text of your posts and replies, along with likes, follows, follow requests, notifications, and the dates associated with these actions.",
-                "Your email address is used for sign-in and account settings; it is not included in public profile or search results.",
+                "Account records include an internal user ID, username, display name, email address, bcrypt password hash, bio, public/private setting, role, suspension status, and account creation and update timestamps. The application does not store the submitted password as plain text. Signup requires an email address from a configured provider list, but does not verify email ownership.",
+                "Northstar stores text posts and replies (up to 500 characters), their authors and parent posts, timestamps, likes, follow relationships and their pending or accepted status, and notifications. Notifications record their type, recipient, actor, optional related post, read status, and creation time.",
+                "Registration requires the user to confirm agreement to these Terms and this Privacy Policy. The current database schema does not store a separate consent record or consent timestamp.",
             ],
         },
         {
-            heading: "How information is used",
+            heading: "Information handled during use",
             paragraphs: [
-                "The service uses this information to create and secure accounts, show profiles and posts, apply privacy settings, provide search and feeds, and deliver follow, like, and reply notifications.",
-                "The home feed can use post age, likes, replies, and whether you follow an author to rank eligible posts.",
+                "The application uses account information to create accounts, authenticate users, update account settings, enforce account roles and suspensions, and display profiles. It uses posts, replies, likes, follows, and their timestamps to provide feeds, search, follow lists, notifications, and administrator moderation and dashboard statistics.",
+                "The home feed ranks eligible posts using post age, like and reply counts, and whether the viewer follows the author. These signals do not override visibility rules.",
+                "Login and registration attempts are rate-limited by request IP address. Failed authentication attempts are limited to 10 per IP in a 15-minute window. Creating posts and replies is limited to 30 requests per signed-in account in a 15-minute window. The application does not implement a separate request analytics or advertising tracker.",
             ],
         },
         {
-            heading: "What other people can see",
+            heading: "Profiles, privacy, and administrator access",
             paragraphs: [
-                "Public posts can appear in the home feed and search and may be viewed without an account. Public profiles have visible follower and following lists. For private accounts, only the owner and accepted followers can view those lists and posts. Usernames, display names, bios, privacy status, join dates, and follower counts may still appear on profiles or in search.",
-                "Only you and followers you have accepted can view posts from your private account through Northstar. Information already seen by another user may be copied or shared by them.",
+                "Public-account posts can appear in feeds and search and can be viewed without signing in. Public profiles, usernames, display names, bios, privacy status, join dates, and follower/following counts can be visible to others. User search may return profile information, including for private accounts; email addresses are not included in regular public profile or search responses.",
+                "For a private account, posts and follower/following lists are visible through Northstar to the account owner, accepted followers, and administrators with moderation access. A pending follow request does not provide access. Administrators can access information such as account email addresses, private content, and follow relationships through the admin tools.",
+                "Public pages are marked as eligible for search-engine indexing. Northstar cannot control whether third-party search engines index, cache, or later remove information they have accessed. Other users may copy or share content they can view.",
             ],
         },
         {
-            heading: "Cookies and session security",
+            heading: "Cookies, sessions, and browser storage",
             paragraphs: [
-                "Northstar uses a necessary session cookie to keep you signed in. It is HttpOnly, uses SameSite=Lax, is marked Secure in production, and is configured to expire after 24 hours. Logging out destroys the session.",
-                "The service also uses session-based CSRF protection for requests that change data. Login and registration requests are rate-limited; the server temporarily uses request information such as IP address to apply these limits.",
-                "Your light or dark theme preference is saved in this browser's local storage. If you have not chosen a theme, Northstar follows your device's color preference.",
+                "Northstar sets a necessary `sessionId` cookie to keep you signed in. The cookie is HttpOnly, uses SameSite=Lax, is marked Secure in production, and has a 24-hour maximum age. Session data, including the signed-in user details and CSRF token, is held server-side in the configured Redis-compatible store. Logging out destroys the session.",
+                "The application uses a session-based CSRF token for requests that change data. It does not use a separate analytics or advertising cookie.",
+                "Your light or dark theme choice is stored in this browser's local storage under `northstar-theme`. If there is no saved choice, the page reads your device's color-scheme preference.",
             ],
         },
         {
-            heading: "Storage and service providers",
+            heading: "Service providers and external requests",
             paragraphs: [
-                "Account and social-network data are stored in PostgreSQL. Login sessions and a short-lived public-feed cache use a Redis-compatible service. Public-feed cache entries are configured to expire after 30 seconds.",
-                "The site loads fonts from Google Fonts. When your browser fetches those fonts, Google may receive standard connection information. Login and registration use Cloudflare Turnstile; Cloudflare processes verification and browser data to help detect automated traffic. The hosting and database providers selected by the operator may also process information to run this instance.",
+                "PostgreSQL stores account and social-network records. The database host and its location depend on the operator's configuration: [TODO: identify the database provider, hosting region, and any relevant cross-border processing for this deployment].",
+                "Upstash Redis is used by this application for server-side login sessions and a public-feed cache. The feed cache contains serialized public posts and is configured to expire after 30 seconds. Session records are configured to expire with their session cookie, whose maximum age is 24 hours.",
+                "Cloudflare Turnstile is used on registration and login to help detect automated traffic. The browser loads Turnstile resources from Cloudflare, and the server sends the verification secret and challenge response token to Cloudflare's verification endpoint. Cloudflare may process associated browser and connection data under its own practices.",
+                "The site requests the DM Sans and Manrope fonts from Google Fonts. A browser making those requests sends standard connection information to Google.",
+                "The application is configured for Vercel deployment. If this instance is hosted on Vercel, Vercel processes requests and may create platform logs. The actual hosting provider and its log practices depend on the operator's deployment: [TODO: name the hosting provider and describe applicable operational-log retention]. The operator-selected PostgreSQL provider may also process data to provide the database.",
+                "The codebase does not include an OAuth provider, email delivery service, payment processor, advertising network, or third-party analytics service. The administrator dashboard does compute operational summaries from Northstar account and activity data.",
             ],
         },
         {
-            heading: "When information is shared",
+            heading: "Server logs and IP addresses",
             paragraphs: [
-                "Information is visible to other users according to your account and post privacy settings. The operator may also share necessary information with service providers that host or operate this instance, or when disclosure is required by law or needed to protect the service and its users.",
+                "The application uses the request IP address for login and registration rate limiting. It writes server errors to the runtime console; the hosting platform may retain application or request logs under its own settings. The application does not define a separate retention period for those logs. [TODO: confirm what request, IP, and error data the deployment platform logs and how long it is retained.]",
+                "Information is also shared as needed with the service providers described above, with users according to profile and post visibility, and with administrators using moderation tools. The operator may disclose information when legally required or when reasonably necessary to protect the service and its users, subject to applicable law.",
             ],
         },
         {
-            heading: "Analytics and advertising",
+            heading: "Retention, deletion, and your choices",
             paragraphs: [
-                "The current Northstar application does not include an advertising or analytics feature. The hosting operator or infrastructure providers may handle technical connection or error information under their own practices.",
+                "Account and social-network records remain in the database until changed or removed by an administrator. You can edit profile details, username, email, and password; change privacy settings; and edit or delete your posts and replies. Deleting an account through the admin tools removes associated records according to database relationships, including posts, follows, likes, and notifications.",
+                "The application has no self-service account deletion or data-export feature. To request account or data removal, contact the operator at [TODO: insert a monitored privacy/contact email address]. The operator should specify how it handles backups and copies held by service providers: [TODO: add verified backup and deletion timeframes].",
+                "Session records have a maximum configured lifetime of 24 hours, and public-feed cache records expire after 30 seconds. The application does not define a general retention period for account data or database backups.",
             ],
         },
         {
-            heading: "Retention and your choices",
+            heading: "Children, applicable rights, and policy updates",
             paragraphs: [
-                "Account and social-network data remain in the service database until the operator removes them. You can edit profile details, change account privacy, and delete posts or replies you created in the app.",
-                "The current app does not provide self-service account deletion or a data-export tool. To request account or data removal, contact the person or organization operating this Northstar instance. Short-lived session and cache data may remain until they expire.",
-            ],
-        },
-        {
-            heading: "Policy changes and questions",
-            paragraphs: [
-                "If this policy changes, the updated text and effective date will appear here.",
-                "For privacy questions or requests, contact the operator of this Northstar deployment through the contact method they provide.",
+                "The application does not currently ask for or verify a user's age. [TODO: the operator must define an age policy and any required protections for children under the laws applicable to this deployment.]",
+                "Privacy rights and request procedures depend on the operator's location and the laws that apply. [TODO: identify the operator's jurisdiction and add any required rights, response deadlines, and complaint authority information.]",
+                "This policy is effective as of the date shown above. Material updates will be published on this page. Contact the operator at [TODO: insert the operator's privacy contact details] with questions or requests.",
             ],
         },
     ],

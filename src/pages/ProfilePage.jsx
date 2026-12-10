@@ -4,6 +4,7 @@ import { LockClosedIcon } from "@radix-ui/react-icons";
 import FollowListDialog from "../components/FollowListDialog";
 import PostCard from "../components/PostCard";
 import { PostSkeleton, ProfileSkeleton } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 export default function ProfilePage({ currentUser, apiRequest }) {
     const { username } = useParams();
@@ -28,30 +29,20 @@ export default function ProfilePage({ currentUser, apiRequest }) {
         async (targetUsername, cursor = null, includeReplies = false) => {
             const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&limit=20` : "?limit=20";
             const replyPath = includeReplies ? "/replies" : "";
-            const res = await fetch(
+            return fetchApi(
                 `/api/posts/user/${encodeURIComponent(targetUsername)}${replyPath}${query}`,
                 {
-                    credentials: "same-origin",
+                    fallbackError: "Failed to load posts.",
                 },
             );
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(json.error || "Failed to load posts.");
-            }
-            return json;
         },
         [],
     );
 
     const loadProfileAndPosts = useCallback(async () => {
-        const res = await fetch(`/api/users/${encodeURIComponent(username)}`, {
-            credentials: "same-origin",
+        return fetchApi(`/api/users/${encodeURIComponent(username)}`, {
+            fallbackError: "Failed to load profile.",
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            throw new Error(data.error || "Failed to load profile.");
-        }
-        return data;
     }, [username]);
 
     useEffect(() => {

@@ -36,6 +36,7 @@ import {
     AdminUsersSkeleton,
     PostSkeleton,
 } from "../components/Skeletons";
+import { apiRequest as fetchApi } from "../utils/api";
 
 const CHART_COLORS = {
     posts: "#3268dc",
@@ -188,14 +189,9 @@ function UserConnectionsDialog({
         setLoading(true);
         setError("");
 
-        fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
-            credentials: "same-origin",
+        fetchApi(`/api/admin/users/${encodeURIComponent(userId)}`, {
+            fallbackError: "Failed to load user details.",
         })
-            .then(async (res) => {
-                const json = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(json.error || "Failed to load user details.");
-                return json;
-            })
             .then((data) => {
                 if (active) setDetail(data);
             })
@@ -421,12 +417,10 @@ export default function AdminPanelPage({ user, apiRequest }) {
         setStatsLoading(true);
         setStatsError("");
         try {
-            const res = await fetch(`/api/admin/stats?days=${days}`, {
-                credentials: "same-origin",
+            const data = await fetchApi(`/api/admin/stats?days=${days}`, {
+                fallbackError: "Failed to load statistics.",
             });
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(json.error || "Failed to load statistics.");
-            setStats(json);
+            setStats(data);
         } catch (err) {
             setStatsError(err.message);
         } finally {
@@ -444,12 +438,10 @@ export default function AdminPanelPage({ user, apiRequest }) {
                 page: String(userPage),
                 limit: "12",
             });
-            const res = await fetch(`/api/admin/users?${params}`, {
-                credentials: "same-origin",
+            const data = await fetchApi(`/api/admin/users?${params}`, {
+                fallbackError: "Failed to load users.",
             });
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(json.error || "Failed to load users.");
-            setUsersData(json);
+            setUsersData(data);
         } catch (err) {
             setUsersError(err.message);
         } finally {
@@ -467,12 +459,10 @@ export default function AdminPanelPage({ user, apiRequest }) {
                 page: String(postPage),
                 limit: "12",
             });
-            const res = await fetch(`/api/admin/posts?${params}`, {
-                credentials: "same-origin",
+            const data = await fetchApi(`/api/admin/posts?${params}`, {
+                fallbackError: "Failed to load posts.",
             });
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(json.error || "Failed to load posts.");
-            setPostsData(json);
+            setPostsData(data);
         } catch (err) {
             setPostsError(err.message);
         } finally {
