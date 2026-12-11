@@ -136,44 +136,56 @@ const privacyPolicy = {
 
 function PolicyDocument({ policy, type, user }) {
     return (
-        <div className="legal-shell">
-            <header className="legal-header">
+        <div className="mx-auto min-h-screen w-full max-w-[980px] bg-background px-4 py-6 text-foreground sm:px-7 sm:pb-12">
+            <header className="mb-[30px] flex flex-wrap items-center justify-between gap-6">
                 <Link
                     to={user ? "/home" : "/login"}
-                    className="legal-brand"
+                    className="font-[Manrope,sans-serif] text-[19px] font-extrabold tracking-[-0.8px] text-foreground no-underline"
                     aria-label="Northstar home"
                 >
-                    northstar<span>.</span>
+                    northstar<span className="text-primary">.</span>
                 </Link>
-                <nav aria-label="Legal and account links">
-                    <Link to="/terms" aria-current={type === "terms" ? "page" : undefined}>
+                <nav className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5" aria-label="Legal and account links">
+                    <Link
+                        className="text-xs text-ink-soft underline decoration-1 underline-offset-[3px] hover:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary"
+                        to="/terms"
+                        aria-current={type === "terms" ? "page" : undefined}
+                    >
                         Terms of Service
                     </Link>
-                    <Link to="/privacy" aria-current={type === "privacy" ? "page" : undefined}>
+                    <Link
+                        className="text-xs text-ink-soft underline decoration-1 underline-offset-[3px] hover:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary"
+                        to="/privacy"
+                        aria-current={type === "privacy" ? "page" : undefined}
+                    >
                         Privacy Policy
                     </Link>
                     {user ? (
-                        <Link to="/settings">Settings</Link>
+                        <Link className="text-xs text-ink-soft underline decoration-1 underline-offset-[3px] hover:text-primary" to="/settings">Settings</Link>
                     ) : (
                         <>
-                            <Link to="/login">Sign in</Link>
-                            <Link to="/register">Create account</Link>
+                            <Link className="text-xs text-ink-soft underline decoration-1 underline-offset-[3px] hover:text-primary" to="/login">Sign in</Link>
+                            <Link className="text-xs text-ink-soft underline decoration-1 underline-offset-[3px] hover:text-primary" to="/register">Create account</Link>
                         </>
                     )}
                 </nav>
             </header>
 
-            <main className="legal-document">
-                <span className="eyebrow">NORTHSTAR · LEGAL</span>
-                <h1>{policy.title}</h1>
-                <p className="legal-effective-date">Effective date: {effectiveDate}</p>
-                <p className="legal-introduction">{policy.introduction}</p>
+            <main className="rounded-2xl border border-border bg-card p-[clamp(24px,5vw,48px)]">
+                <span className="eyebrow !text-primary">NORTHSTAR · LEGAL</span>
+                <h1 className="mb-1.5 mt-2 font-[Manrope,sans-serif] text-[clamp(26px,4vw,36px)] tracking-[-1px] text-foreground">
+                    {policy.title}
+                </h1>
+                <p className="mb-[22px] mt-0 text-xs text-muted-foreground">Effective date: {effectiveDate}</p>
+                <p className="mb-7 mt-0 text-sm leading-[1.7] text-ink-soft">{policy.introduction}</p>
 
                 {policy.sections.map((section) => (
-                    <section className="legal-section" key={section.heading}>
-                        <h2>{section.heading}</h2>
+                    <section className="mt-6" key={section.heading}>
+                        <h2 className="mb-2 mt-0 font-[Manrope,sans-serif] text-[17px] text-foreground">{section.heading}</h2>
                         {section.paragraphs.map((paragraph) => (
-                            <p key={paragraph}>{paragraph}</p>
+                            <p className="mb-2.5 mt-0 text-sm leading-[1.7] text-ink-soft" key={paragraph}>
+                                {paragraph}
+                            </p>
                         ))}
                     </section>
                 ))}

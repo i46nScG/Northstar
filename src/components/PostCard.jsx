@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import {
     ChatBubbleIcon,
     DotsVerticalIcon,
@@ -7,6 +8,21 @@ import {
     HeartIcon,
 } from "@radix-ui/react-icons";
 import { PostComposerModal } from "./PostComposer";
+import { Button } from "./ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "./ui/dialog";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 
 function formatDate(dateString) {
     const date = new Date(dateString);
@@ -25,57 +41,11 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState("");
     const [liking, setLiking] = useState(false);
-    const actionMenuRef = useRef(null);
     const actionTriggerRef = useRef(null);
-    const menuId = useId();
-    const deleteTitleId = useId();
     const postType = post.parentId ? "reply" : "post";
     const canEdit = Boolean((post.canEdit ?? post.isOwner) && onEdit);
     const canDelete = Boolean((post.canDelete ?? post.isOwner) && onDelete);
     const authorIsAdmin = post.author?.role === "ADMIN";
-
-    useEffect(() => {
-        if (!menuOpen) return undefined;
-
-        function handlePointerDown(event) {
-            if (!actionMenuRef.current?.contains(event.target)) {
-                setMenuOpen(false);
-            }
-        }
-
-        function handleKeyDown(event) {
-            if (event.key === "Escape") {
-                setMenuOpen(false);
-                actionTriggerRef.current?.focus();
-            }
-        }
-
-        document.addEventListener("pointerdown", handlePointerDown);
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.removeEventListener("pointerdown", handlePointerDown);
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [menuOpen]);
-
-    useEffect(() => {
-        if (!deleteConfirmOpen) return undefined;
-
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
-        function handleKeyDown(event) {
-            if (event.key === "Escape" && !deleting) {
-                closeDeleteConfirmation();
-            }
-        }
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.body.style.overflow = previousOverflow;
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [deleteConfirmOpen, deleting]);
 
     async function handleDelete() {
         if (!onDelete || deleting) return;
@@ -119,18 +89,20 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
     }
 
     return (
-        <article className="post-card">
+        <motion.article
+            className="flex items-start gap-[14px] rounded-[14px] border border-border bg-card p-5 max-[701px]:gap-[10px] max-[701px]:p-4 max-[421px]:gap-[9px] max-[421px]:p-[13px]"
+            whileHover={{ y: -1 }}
+        >
             <Link
                 to={`/user/${post.author.username}`}
-                className={`avatar post-avatar ${authorIsAdmin ? "avatar-admin" : ""}`}
-                style={{ textDecoration: "none" }}
+                className={`avatar shrink-0 no-underline max-[421px]:!size-9 max-[421px]:!rounded-[10px] max-[421px]:!text-[15px] ${authorIsAdmin ? "avatar-admin" : ""}`}
             >
                 {post.author.displayName.slice(0, 1).toUpperCase()}
             </Link>
 
-            <div className="post-body">
-                <div className="post-header">
-                    <div className="post-author">
+            <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-[10px]">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <Link
                             to={`/user/${post.author.username}`}
                             className={`post-display-name ${authorIsAdmin ? "admin-display-name" : ""}`}
@@ -141,58 +113,46 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
                             @{post.author.username}
                         </Link>
                         <span className="post-dot">·</span>
-                        <time className="post-time" dateTime={post.createdAt}>
+                        <time className="text-xs text-muted-foreground" dateTime={post.createdAt}>
                             {formatDate(post.createdAt)}
                         </time>
                     </div>
 
                     {(canEdit || canDelete) && (
-                        <div className="post-action-menu-wrap" ref={actionMenuRef}>
-                            <button
-                                ref={actionTriggerRef}
-                                type="button"
-                                className="post-action-trigger"
-                                aria-label={`More options for ${postType}`}
-                                aria-expanded={menuOpen}
-                                aria-controls={menuOpen ? menuId : undefined}
-                                onClick={() => setMenuOpen((open) => !open)}
-                            >
-                                <DotsVerticalIcon aria-hidden="true" />
-                            </button>
-                            {menuOpen && (
-                                <div
-                                    id={menuId}
-                                    className="post-action-menu"
-                                    role="group"
-                                    aria-label={`${postType} actions`}
+                        <DropdownMenu
+                            modal={false}
+                            open={menuOpen}
+                            onOpenChange={setMenuOpen}
+                        >
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    ref={actionTriggerRef}
+                                    type="button"
+                                    className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-[9px] border border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground aria-expanded:border-border aria-expanded:bg-muted aria-expanded:text-foreground [&>svg]:size-[18px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                                    aria-label={`More options for ${postType}`}
                                 >
-                                    {canEdit && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setMenuOpen(false);
-                                                setEditing(true);
-                                            }}
-                                        >
-                                            Edit {postType}
-                                        </button>
-                                    )}
-                                    {canDelete && (
-                                        <button
-                                            type="button"
-                                            className="post-action-delete"
-                                            onClick={() => {
-                                                setMenuOpen(false);
-                                                setDeleteError("");
-                                                setDeleteConfirmOpen(true);
-                                            }}
-                                        >
-                                            Delete {postType}
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                                    <DotsVerticalIcon aria-hidden="true" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" aria-label={`${postType} actions`}>
+                                {canEdit && (
+                                    <DropdownMenuItem onSelect={() => setEditing(true)}>
+                                        Edit {postType}
+                                    </DropdownMenuItem>
+                                )}
+                                {canDelete && (
+                                    <DropdownMenuItem
+                                        className="text-destructive focus:text-destructive"
+                                        onSelect={() => {
+                                            setDeleteError("");
+                                            setDeleteConfirmOpen(true);
+                                        }}
+                                    >
+                                        Delete {postType}
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
                 </div>
 
@@ -213,19 +173,28 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
 
                 <p className="post-content">{post.content}</p>
 
-                <div className="post-actions">
-                    <button
+                <div className="mt-3 flex items-center gap-4">
+                    <motion.button
                         type="button"
-                        className={`action-btn ${post.isLiked ? "liked" : ""}`}
+                        className={`inline-flex items-center gap-1.5 rounded-md bg-transparent px-2 py-1 text-xs font-semibold no-underline hover:bg-muted disabled:cursor-default [&>svg]:size-4 ${
+                            post.isLiked
+                                ? "text-[#e03e52] hover:text-[#e03e52]"
+                                : "text-muted-foreground hover:text-primary"
+                        }`}
                         onClick={handleLike}
                         disabled={!onToggleLike || liking}
                         aria-label={post.isLiked ? "Unlike post" : "Like post"}
+                        whileTap={{ scale: 0.88 }}
                     >
                         {post.isLiked ? <HeartFilledIcon /> : <HeartIcon />}
                         <span>{post.likeCount ?? 0}</span>
-                    </button>
+                    </motion.button>
 
-                    <Link to={`/post/${post.id}`} className="action-btn" aria-label="View replies">
+                    <Link
+                        to={`/post/${post.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-transparent px-2 py-1 text-xs font-semibold text-muted-foreground no-underline hover:bg-muted hover:text-primary [&>svg]:size-4"
+                        aria-label="View replies"
+                    >
                         <ChatBubbleIcon />
                         <span>{post.replyCount ?? 0}</span>
                     </Link>
@@ -240,51 +209,47 @@ export default function PostCard({ post, onDelete, onEdit, onToggleLike }) {
                 />
             )}
             {deleteConfirmOpen && (
-                <div
-                    className="post-modal-backdrop post-confirm-backdrop"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget && !deleting) {
-                            closeDeleteConfirmation();
-                        }
-                    }}
-                >
-                    <section
-                        className="post-confirm-modal"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={deleteTitleId}
+                <Dialog open onOpenChange={(open) => !open && !deleting && closeDeleteConfirmation()}>
+                    <DialogContent
+                        className="w-[min(420px,100%)] max-w-none rounded-2xl border-border bg-card p-[22px] shadow-[0_16px_60px_rgba(0,0,0,0.28)]"
+                        onEscapeKeyDown={(event) => deleting && event.preventDefault()}
+                        onInteractOutside={(event) => deleting && event.preventDefault()}
                     >
-                        <h2 id={deleteTitleId}>Delete {postType}?</h2>
-                        <p>
+                        <DialogHeader>
+                            <DialogTitle className="font-[Manrope,sans-serif] text-[18px] font-bold text-foreground">
+                                Delete {postType}?
+                            </DialogTitle>
+                        </DialogHeader>
+                        <DialogDescription className="mt-2 text-[13px] leading-[1.5] text-muted-foreground">
                             {post.isOwner
                                 ? `This can't be undone. Any replies to this ${postType} will also be deleted.`
                                 : `Admin action: permanently delete @${post.author.username}'s ${postType}? This can't be undone, and any replies will also be deleted.`}
-                        </p>
+                        </DialogDescription>
                         {deleteError && (
-                            <div className="notice notice-error">{deleteError}</div>
+                            <div className="notice notice-error !mt-[14px]">{deleteError}</div>
                         )}
-                        <div className="post-confirm-actions">
-                            <button
+                        <DialogFooter className="mt-[22px] flex-row justify-end gap-[10px]">
+                            <Button
                                 type="button"
-                                className="nav-pill"
+                                variant="secondary"
                                 autoFocus
                                 onClick={closeDeleteConfirmation}
                                 disabled={deleting}
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 type="button"
-                                className="btn-danger"
+                                variant="destructive"
                                 onClick={handleDelete}
                                 disabled={deleting}
                             >
                                 {deleting ? "Deleting..." : `Delete ${postType}`}
-                            </button>
-                        </div>
-                    </section>
-                </div>
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             )}
-        </article>
+        </motion.article>
     );
 }

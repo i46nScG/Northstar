@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RequestsSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import {
+    pageContainerClassName,
+    pageHeaderClassName,
+    pageTitleClassName,
+} from "../lib/layout";
 
 export default function RequestsPage({ apiRequest }) {
     const [requests, setRequests] = useState([]);
@@ -52,16 +58,16 @@ export default function RequestsPage({ apiRequest }) {
     }
 
     return (
-        <main className="page-container">
-            <div className="page-header">
+        <main className={pageContainerClassName}>
+            <div className={pageHeaderClassName}>
                 <div>
                     <span className="eyebrow">PRIVATE ACCOUNT</span>
-                    <h1>Follow Requests</h1>
+                    <h1 className={pageTitleClassName}>Follow Requests</h1>
                 </div>
             </div>
 
             {error && (
-                <div className="notice notice-error" style={{ marginBottom: 16 }}>
+                <div className="notice notice-error !mb-4">
                     {error}
                 </div>
             )}
@@ -79,8 +85,8 @@ export default function RequestsPage({ apiRequest }) {
             ) : (
                 <div className="settings-stack">
                     {requests.map((req) => (
-                        <div key={req.id} className="settings-card request-row">
-                            <div className="profile-identity">
+                        <div className="settings-card flex flex-wrap items-center justify-between gap-4 max-[701px]:items-start">
+                            <div className="profile-identity max-[701px]:!basis-full">
                                 <div className="avatar">
                                     {req.follower.displayName.slice(0, 1).toUpperCase()}
                                 </div>
@@ -97,23 +103,22 @@ export default function RequestsPage({ apiRequest }) {
                                 </div>
                             </div>
 
-                            <div className="request-actions">
-                                <button
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
                                     type="button"
-                                    className="btn-primary"
                                     disabled={busyId === req.id}
                                     onClick={() => handleAction(req.id, "accept")}
                                 >
                                     Accept
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                     type="button"
-                                    className="nav-pill"
+                                    variant="secondary"
                                     disabled={busyId === req.id}
                                     onClick={() => handleAction(req.id, "reject")}
                                 >
                                     Decline
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     ))}

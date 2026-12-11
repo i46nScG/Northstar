@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
     Area,
@@ -37,6 +37,21 @@ import {
     PostSkeleton,
 } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import {
+    pageContainerClassName,
+    pageHeaderClassName,
+    pageTitleClassName,
+} from "../lib/layout";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "../components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 
 const CHART_COLORS = {
     posts: "#3268dc",
@@ -86,74 +101,48 @@ function ConfirmDialog({
     onConfirm,
     onClose,
 }) {
-    const dialogRef = useRef(null);
-    const ignoreCloseRef = useRef(false);
-    const titleId = useId();
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        if (open && !dialog.open) {
-            dialog.showModal();
-        } else if (!open && dialog.open) {
-            ignoreCloseRef.current = true;
-            dialog.close();
-        }
-    }, [open]);
-
-    function handleClose() {
-        if (ignoreCloseRef.current) {
-            ignoreCloseRef.current = false;
-            return;
-        }
-        if (!busy) onClose();
-    }
-
-    function handleCancel(event) {
-        if (busy) {
-            event.preventDefault();
-        }
-    }
-
     if (!open) return null;
 
     return (
-        <dialog
-            ref={dialogRef}
-            className="admin-modal-dialog"
-            aria-labelledby={titleId}
-            onClose={handleClose}
-            onCancel={handleCancel}
-        >
-            <div className="admin-confirm-body">
-                <h2 id={titleId}>{title}</h2>
-                <p>{description}</p>
-                {error && (
-                    <div className="notice notice-error" role="alert">
-                        {error}
-                    </div>
-                )}
-                <div className="post-confirm-actions">
-                    <button
-                        type="button"
-                        className="nav-pill"
-                        autoFocus
-                        onClick={onClose}
-                        disabled={busy}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        className={danger ? "btn-danger" : "btn-primary"}
-                        onClick={onConfirm}
-                        disabled={busy}
-                    >
-                        {busy ? "Processing..." : confirmLabel}
-                    </button>
+        <Dialog open onOpenChange={(nextOpen) => !nextOpen && !busy && onClose()}>
+            <DialogContent
+                className="admin-modal-dialog"
+                showCloseButton={!busy}
+                onEscapeKeyDown={(event) => busy && event.preventDefault()}
+                onInteractOutside={(event) => busy && event.preventDefault()}
+            >
+                <div className="admin-confirm-body">
+                    <DialogHeader>
+                        <DialogTitle>{title}</DialogTitle>
+                    </DialogHeader>
+                    <DialogDescription className="mt-2">{description}</DialogDescription>
+                    {error && (
+                        <div className="notice notice-error" role="alert">
+                            {error}
+                        </div>
+                    )}
+                    <DialogFooter className="mt-[22px] flex-row justify-end gap-[10px]">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            autoFocus
+                            onClick={onClose}
+                            disabled={busy}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            variant={danger ? "destructive" : "default"}
+                            onClick={onConfirm}
+                            disabled={busy}
+                        >
+                            {busy ? "Processing..." : confirmLabel}
+                        </Button>
+                    </DialogFooter>
                 </div>
-            </div>
-        </dialog>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -163,26 +152,11 @@ function UserConnectionsDialog({
     onClose,
     onConnectionsUpdated,
 }) {
-    const dialogRef = useRef(null);
-    const ignoreCloseRef = useRef(false);
-    const titleId = useId();
     const [detail, setDetail] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [activeSection, setActiveSection] = useState("followers");
     const [busyFollowId, setBusyFollowId] = useState("");
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        if (dialog && !dialog.open) dialog.showModal();
-
-        return () => {
-            if (dialog?.open) {
-                ignoreCloseRef.current = true;
-                dialog.close();
-            }
-        };
-    }, []);
 
     useEffect(() => {
         let active = true;
@@ -206,14 +180,6 @@ function UserConnectionsDialog({
             active = false;
         };
     }, [userId]);
-
-    function handleDialogClose() {
-        if (ignoreCloseRef.current) {
-            ignoreCloseRef.current = false;
-            return;
-        }
-        onClose();
-    }
 
     async function handleRemoveFollow(followId, section) {
         if (busyFollowId) return;
@@ -264,117 +230,109 @@ function UserConnectionsDialog({
         following: detail?.following ?? [],
         pending: detail?.pendingRequests ?? [],
     };
-    const activeItems = listMap[activeSection] ?? [];
 
     return (
-        <dialog
-            ref={dialogRef}
-            className="follow-list-dialog admin-connections-dialog"
-            aria-labelledby={titleId}
-            onClose={handleDialogClose}
-        >
-            <header className="follow-list-header">
-                <div>
-                    <h2 id={titleId}>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="follow-list-dialog admin-connections-dialog flex flex-col">
+                <DialogHeader className="follow-list-header !pr-12">
+                    <DialogTitle>
                         {detail ? `Connections · @${detail.user.username}` : "User Connections"}
-                    </h2>
-                </div>
-                <button
-                    type="button"
-                    className="follow-list-close"
-                    onClick={() => dialogRef.current?.close()}
-                    autoFocus
-                >
-                    Close
-                </button>
-            </header>
+                    </DialogTitle>
+                </DialogHeader>
 
-            <div className="follow-list-body">
-                {error && (
-                    <div className="notice notice-error follow-list-error" role="alert">
-                        {error}
-                    </div>
-                )}
-
-                {loading ? (
-                    <AdminConnectionsSkeleton />
-                ) : detail ? (
-                    <>
-                        <div className="admin-subtabs" role="tablist" aria-label="Connection type">
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={activeSection === "followers"}
-                                className={`nav-pill ${activeSection === "followers" ? "active" : ""}`}
-                                onClick={() => setActiveSection("followers")}
-                            >
-                                Followers ({detail.followers.length})
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={activeSection === "following"}
-                                className={`nav-pill ${activeSection === "following" ? "active" : ""}`}
-                                onClick={() => setActiveSection("following")}
-                            >
-                                Following ({detail.following.length})
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={activeSection === "pending"}
-                                className={`nav-pill ${activeSection === "pending" ? "active" : ""}`}
-                                onClick={() => setActiveSection("pending")}
-                            >
-                                Pending ({detail.pendingRequests.length})
-                            </button>
+                <div className="follow-list-body">
+                    {error && (
+                        <div className="notice notice-error follow-list-error" role="alert">
+                            {error}
                         </div>
+                    )}
 
-                        {activeItems.length === 0 ? (
-                            <p className="follow-list-status">
-                                {activeSection === "followers"
-                                    ? "No followers found."
-                                    : activeSection === "following"
-                                      ? "Not following anyone."
-                                      : "No pending follow requests."}
-                            </p>
-                        ) : (
-                            <ul className="follow-list-items">
-                                {activeItems.map((person) => (
-                                    <li key={person.followId} className="follow-list-row">
-                                        <Link
-                                            to={`/user/${encodeURIComponent(person.username)}`}
-                                            className="follow-list-person"
-                                            onClick={() => dialogRef.current?.close()}
-                                        >
-                                            <span className="avatar" aria-hidden="true">
-                                                {person.displayName.slice(0, 1).toUpperCase()}
-                                            </span>
-                                            <span className="follow-list-person-copy">
-                                                <strong>{person.displayName}</strong>
-                                                <small>@{person.username}</small>
-                                            </span>
-                                        </Link>
-                                        <button
-                                            type="button"
-                                            className="follow-list-action remove"
-                                            disabled={Boolean(busyFollowId)}
-                                            onClick={() =>
-                                                handleRemoveFollow(person.followId, activeSection)
-                                            }
-                                        >
-                                            {busyFollowId === person.followId
-                                                ? "Removing..."
-                                                : "Remove"}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </>
-                ) : null}
-            </div>
-        </dialog>
+                    {loading ? (
+                        <AdminConnectionsSkeleton />
+                    ) : detail ? (
+                        <Tabs value={activeSection} onValueChange={setActiveSection}>
+                            <TabsList
+                                className="my-2 flex h-auto flex-wrap items-center gap-2 bg-transparent p-0"
+                                aria-label="Connection type"
+                            >
+                                <TabsTrigger
+                                    value="followers"
+                                    className={`nav-pill ${activeSection === "followers" ? "active" : ""}`}
+                                >
+                                    Followers ({detail.followers.length})
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="following"
+                                    className={`nav-pill ${activeSection === "following" ? "active" : ""}`}
+                                >
+                                    Following ({detail.following.length})
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="pending"
+                                    className={`nav-pill ${activeSection === "pending" ? "active" : ""}`}
+                                >
+                                    Pending ({detail.pendingRequests.length})
+                                </TabsTrigger>
+                            </TabsList>
+                            {Object.entries(listMap).map(([section, items]) => (
+                                <TabsContent key={section} value={section}>
+                                    {items.length === 0 ? (
+                                        <p className="follow-list-status">
+                                            {section === "followers"
+                                                ? "No followers found."
+                                                : section === "following"
+                                                  ? "Not following anyone."
+                                                  : "No pending follow requests."}
+                                        </p>
+                                    ) : (
+                                        <ul className="follow-list-items">
+                                            {items.map((person) => (
+                                                <li
+                                                    key={person.followId}
+                                                    className="follow-list-row"
+                                                >
+                                                    <Link
+                                                        to={`/user/${encodeURIComponent(person.username)}`}
+                                                        className="follow-list-person"
+                                                        onClick={onClose}
+                                                    >
+                                                        <span className="avatar" aria-hidden="true">
+                                                            {person.displayName
+                                                                .slice(0, 1)
+                                                                .toUpperCase()}
+                                                        </span>
+                                                        <span className="follow-list-person-copy">
+                                                            <strong>{person.displayName}</strong>
+                                                            <small>@{person.username}</small>
+                                                        </span>
+                                                    </Link>
+                                                    <Button
+                                                        type="button"
+                                                        variant="destructive"
+                                                        size="sm"
+                                                        disabled={Boolean(busyFollowId)}
+                                                        onClick={() =>
+                                                            handleRemoveFollow(
+                                                                person.followId,
+                                                                section,
+                                                            )
+                                                        }
+                                                    >
+                                                        {busyFollowId === person.followId
+                                                            ? "Removing..."
+                                                            : "Remove"}
+                                                    </Button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </TabsContent>
+                            ))}
+                        </Tabs>
+                    ) : null}
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -579,15 +537,19 @@ export default function AdminPanelPage({ user, apiRequest }) {
     }
 
     return (
-        <main className="page-container admin-panel-page">
-            <div className="page-header admin-panel-header">
+        <main className={`${pageContainerClassName} admin-panel-page`}>
+            <div className={`${pageHeaderClassName} !mb-[18px]`}>
                 <div>
-                    <h1>Panel</h1>
+                    <h1 className={pageTitleClassName}>Panel</h1>
                 </div>
 
-                <div className="admin-header-controls">
+                <div className="flex flex-wrap items-center gap-2">
                     {activeTab === "overview" && (
-                        <div className="admin-range-group" role="group" aria-label="Time range">
+                        <div
+                            className="inline-flex items-center gap-1.5"
+                            role="group"
+                            aria-label="Time range"
+                        >
                             {[7, 14, 30].map((d) => (
                                 <button
                                     key={d}
@@ -613,13 +575,20 @@ export default function AdminPanelPage({ user, apiRequest }) {
             </div>
 
             {actionNotice && (
-                <div className="notice notice-success admin-notice" role="status">
+                <div
+                    className="notice notice-success mb-4 flex items-center gap-2"
+                    role="status"
+                >
                     <CheckCircle2 size={16} aria-hidden="true" />
                     <span>{actionNotice}</span>
                 </div>
             )}
 
-            <div className="profile-tabs admin-main-tabs" role="tablist" aria-label="Admin sections">
+            <div
+                className="profile-tabs mb-5"
+                role="tablist"
+                aria-label="Admin sections"
+            >
                 <button
                     type="button"
                     role="tab"
@@ -656,7 +625,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                 <section
                     role="tabpanel"
                     aria-labelledby="admin-tab-overview"
-                    className="admin-tab-section"
+                    className="min-w-0"
                 >
                     {statsError && (
                         <div className="notice notice-error" role="alert">
@@ -667,57 +636,60 @@ export default function AdminPanelPage({ user, apiRequest }) {
                     {statsLoading && !stats ? (
                         <AdminOverviewSkeleton />
                     ) : stats ? (
-                        <div className="admin-overview-stack">
-                            <div className="admin-kpi-grid">
-                                <article className="settings-card admin-kpi-card">
-                                    <div className="admin-kpi-top">
+                        <div className="admin-overview-stack flex flex-col gap-4">
+                            <div className="grid grid-cols-4 gap-3 max-[781px]:grid-cols-2 max-[521px]:grid-cols-1">
+                                <article className="settings-card flex flex-col gap-1.5 px-[18px] py-4">
+                                    <div className="flex items-center justify-between gap-2 text-muted-foreground text-[11px] font-bold tracking-[0.4px] uppercase">
                                         <span>Total Users</span>
                                         <Users size={16} aria-hidden="true" />
                                     </div>
-                                    <strong className="admin-kpi-value">
+                                    <strong className="text-foreground font-[Manrope,sans-serif] text-[26px] font-extrabold tracking-[-0.8px] leading-[1.15]">
                                         {stats.summary.totalUsers}
                                     </strong>
-                                    <span className="admin-kpi-sub">
+                                    <span className="text-muted-foreground text-[11px] leading-[1.4]">
                                         +{stats.summary.newUsersLast7d} in last 7 days
                                     </span>
                                 </article>
 
-                                <article className="settings-card admin-kpi-card">
-                                    <div className="admin-kpi-top">
+                                <article className="settings-card flex flex-col gap-1.5 px-[18px] py-4">
+                                    <div className="flex items-center justify-between gap-2 text-muted-foreground text-[11px] font-bold tracking-[0.4px] uppercase">
                                         <span>Posts &amp; Replies</span>
                                         <MessageSquare size={16} aria-hidden="true" />
                                     </div>
-                                    <strong className="admin-kpi-value">
+                                    <strong className="text-foreground font-[Manrope,sans-serif] text-[26px] font-extrabold tracking-[-0.8px] leading-[1.15]">
                                         {stats.summary.totalPosts + stats.summary.totalReplies}
                                     </strong>
-                                    <span className="admin-kpi-sub">
+                                    <span className="text-muted-foreground text-[11px] leading-[1.4]">
                                         {stats.summary.totalPosts} posts · {stats.summary.totalReplies} replies
                                     </span>
                                 </article>
 
-                                <article className="settings-card admin-kpi-card">
-                                    <div className="admin-kpi-top">
+                                <article className="settings-card flex flex-col gap-1.5 px-[18px] py-4">
+                                    <div className="flex items-center justify-between gap-2 text-muted-foreground text-[11px] font-bold tracking-[0.4px] uppercase">
                                         <span>Engagement</span>
                                         <Heart size={16} aria-hidden="true" />
                                     </div>
-                                    <strong className="admin-kpi-value">
+                                    <strong className="text-foreground font-[Manrope,sans-serif] text-[26px] font-extrabold tracking-[-0.8px] leading-[1.15]">
                                         {stats.summary.totalLikes + stats.summary.totalFollows}
                                     </strong>
-                                    <span className="admin-kpi-sub">
+                                    <span className="text-muted-foreground text-[11px] leading-[1.4]">
                                         {stats.summary.totalLikes} likes · {stats.summary.totalFollows} follows
                                     </span>
                                 </article>
 
-                                <article className="settings-card admin-kpi-card">
-                                    <div className="admin-kpi-top">
+                                <article className="settings-card flex flex-col gap-1.5 px-[18px] py-4">
+                                    <div className="flex items-center justify-between gap-2 text-muted-foreground text-[11px] font-bold tracking-[0.4px] uppercase">
                                         <span>Safety &amp; Roles</span>
                                         <ShieldCheck size={16} aria-hidden="true" />
                                     </div>
-                                    <strong className="admin-kpi-value">
+                                    <strong className="text-foreground font-[Manrope,sans-serif] text-[26px] font-extrabold tracking-[-0.8px] leading-[1.15]">
                                         {stats.summary.adminUsers}
-                                        <small className="admin-kpi-unit"> admins</small>
+                                        <small className="text-muted-foreground text-[13px] font-semibold">
+                                            {" "}
+                                            admins
+                                        </small>
                                     </strong>
-                                    <span className="admin-kpi-sub">
+                                    <span className="text-muted-foreground text-[11px] leading-[1.4]">
                                         {stats.summary.privateUsers} private · {stats.summary.suspendedUsers} suspended
                                     </span>
                                 </article>
@@ -999,7 +971,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                 <section
                     role="tabpanel"
                     aria-labelledby="admin-tab-users"
-                    className="admin-tab-section"
+                    className="min-w-0"
                 >
                     <form className="search-bar-form" onSubmit={handleUserSearchSubmit}>
                         <div className="input-wrap" style={{ flex: 1 }}>
@@ -1056,12 +1028,15 @@ export default function AdminPanelPage({ user, apiRequest }) {
                             <p className="follow-list-status">No matching users found.</p>
                         ) : (
                             <table className="admin-table">
+                                <caption className="sr-only">
+                                    Users matching the current search and filter
+                                </caption>
                                 <thead>
                                     <tr>
-                                        <th>Account</th>
-                                        <th>Status</th>
-                                        <th>Stats</th>
-                                        <th>Actions</th>
+                                        <th scope="col">Account</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Stats</th>
+                                        <th scope="col">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1069,7 +1044,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                                         const isSelf = item.id === user.id;
                                         return (
                                             <tr key={item.id}>
-                                                <th>
+                                                <th scope="row" data-label="Account">
                                                     <div className="admin-table-user">
                                                         <span className="avatar" aria-hidden="true">
                                                             {item.displayName.slice(0, 1).toUpperCase()}
@@ -1090,7 +1065,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                                                         </div>
                                                     </div>
                                                 </th>
-                                                <td>
+                                                <td data-label="Status">
                                                     <div className="admin-badges-col">
                                                         <span className="detail-badge">
                                                             {item.isPrivate ? "Private" : "Public"}
@@ -1102,14 +1077,14 @@ export default function AdminPanelPage({ user, apiRequest }) {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Stats">
                                                     <div className="admin-stats-col">
                                                         <span>{item.postsCount} posts</span>
                                                         <span>{item.followersCount} followers</span>
                                                         <span>{item.followingCount} following</span>
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Actions">
                                                     <div className="admin-actions-col">
                                                         <button
                                                             type="button"
@@ -1235,7 +1210,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                     </div>
 
                     {usersData.totalPages > 1 && (
-                        <div className="admin-pagination">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-muted-foreground text-xs">
                             <button
                                 type="button"
                                 className="nav-pill"
@@ -1264,7 +1239,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                 <section
                     role="tabpanel"
                     aria-labelledby="admin-tab-posts"
-                    className="admin-tab-section"
+                    className="min-w-0"
                 >
                     <form className="search-bar-form" onSubmit={handlePostSearchSubmit}>
                         <div className="input-wrap" style={{ flex: 1 }}>
@@ -1308,7 +1283,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                         </div>
                     )}
 
-                    <div className="settings-stack" style={{ marginTop: 16 }}>
+                    <div className="mt-4 flex flex-col gap-3.5">
                         {postsLoading ? (
                             <div
                                 className="admin-posts-skeleton"
@@ -1319,14 +1294,17 @@ export default function AdminPanelPage({ user, apiRequest }) {
                                 <PostSkeleton count={3} />
                             </div>
                         ) : postsData.posts.length === 0 ? (
-                            <div className="private-lock-card" style={{ marginTop: 0 }}>
+                            <div className="private-lock-card mt-0">
                                 <h3>No matching posts</h3>
                                 <p>Try a different search keyword or filter.</p>
                             </div>
                         ) : (
                             postsData.posts.map((post) => (
-                                <article key={post.id} className="settings-card admin-post-row">
-                                    <div className="admin-post-head">
+                                <article
+                                    key={post.id}
+                                    className="settings-card flex flex-col gap-[10px]"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div className="profile-identity">
                                             <Link
                                                 to={`/user/${encodeURIComponent(post.author.username)}`}
@@ -1349,7 +1327,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                                             </div>
                                         </div>
 
-                                        <div className="admin-post-actions">
+                                        <div className="flex items-center gap-1.5">
                                             <Link
                                                 to={`/post/${encodeURIComponent(post.id)}`}
                                                 className="nav-pill admin-action-btn"
@@ -1394,7 +1372,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
 
                                     <p className="post-content">{post.content}</p>
 
-                                    <div className="admin-post-meta">
+                                    <div className="flex items-center gap-2 text-muted-foreground text-xs">
                                         <span>{post.likeCount} likes</span>
                                         <span>·</span>
                                         <span>{post.replyCount} replies</span>
@@ -1407,7 +1385,7 @@ export default function AdminPanelPage({ user, apiRequest }) {
                     </div>
 
                     {postsData.totalPages > 1 && (
-                        <div className="admin-pagination">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-muted-foreground text-xs">
                             <button
                                 type="button"
                                 className="nav-pill"

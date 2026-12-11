@@ -1,5 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "./ui/dialog";
+import { Button } from "./ui/button";
 
 const PAGE_SIZE = 20;
 
@@ -13,9 +20,6 @@ export default function FollowListDialog({
     onCountChange,
     onClose,
 }) {
-    const dialogRef = useRef(null);
-    const ignoreCleanupCloseRef = useRef(false);
-    const titleId = useId();
     const [users, setUsers] = useState([]);
     const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -25,27 +29,6 @@ export default function FollowListDialog({
 
     const listPath = `/api/follows/${encodeURIComponent(username)}/${type}`;
     const title = type === "followers" ? "Followers" : "Following";
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        if (dialog && !dialog.open) dialog.showModal();
-
-        return () => {
-            if (dialog?.open) {
-                ignoreCleanupCloseRef.current = true;
-                dialog.close();
-            }
-        };
-    }, []);
-
-    function handleDialogClose() {
-        if (ignoreCleanupCloseRef.current) {
-            ignoreCleanupCloseRef.current = false;
-            return;
-        }
-
-        onClose();
-    }
 
     useEffect(() => {
         let active = true;
@@ -137,100 +120,102 @@ export default function FollowListDialog({
     }
 
     return (
-        <dialog
-            ref={dialogRef}
-            className="follow-list-dialog"
-            aria-labelledby={titleId}
-            onClose={handleDialogClose}
-        >
-            <header className="follow-list-header">
-                <h2 id={titleId}>{title}</h2>
-                <button
-                    type="button"
-                    className="follow-list-close"
-                    onClick={() => dialogRef.current?.close()}
-                    autoFocus
-                >
-                    Close
-                </button>
-            </header>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="follow-list-dialog flex flex-col">
+                <DialogHeader className="follow-list-header !pr-12">
+                    <DialogTitle>{title}</DialogTitle>
+                </DialogHeader>
 
-            <div className="follow-list-body">
-                {error && (
-                    <div className="notice notice-error follow-list-error" role="alert">
-                        {error}
-                    </div>
-                )}
+                <div className="follow-list-body">
+                    {error && (
+                        <div className="notice notice-error follow-list-error" role="alert">
+                            {error}
+                        </div>
+                    )}
 
-                {loading ? (
-                    <p className="follow-list-status" role="status">
-                        Loading {title.toLowerCase()}...
-                    </p>
-                ) : users.length === 0 && !error ? (
-                    <p className="follow-list-status">
-                        {type === "followers" ? "No followers yet." : "Not following anyone yet."}
-                    </p>
-                ) : (
-                    <ul className="follow-list-items">
-                        {users.map((person) => (
-                            <li key={person.id} className="follow-list-row">
-                                <Link
-                                    to={`/user/${encodeURIComponent(person.username)}`}
-                                    className="follow-list-person"
-                                    onClick={() => dialogRef.current?.close()}
-                                >
-                                    <span
-                                        className={`avatar ${person.role === "ADMIN" ? "avatar-admin" : ""}`}
-                                        aria-hidden="true"
+                    {loading ? (
+                        <p className="follow-list-status" role="status">
+                            Loading {title.toLowerCase()}...
+                        </p>
+                    ) : users.length === 0 && !error ? (
+                        <p className="follow-list-status">
+                            {type === "followers"
+                                ? "No followers yet."
+                                : "Not following anyone yet."}
+                        </p>
+                    ) : (
+                        <ul className="follow-list-items">
+                            {users.map((person) => (
+                                <li key={person.id} className="follow-list-row">
+                                    <Link
+                                        to={`/user/${encodeURIComponent(person.username)}`}
+                                        className="follow-list-person"
+                                        onClick={onClose}
                                     >
-                                        {person.displayName.slice(0, 1).toUpperCase()}
-                                    </span>
-                                    <span className="follow-list-person-copy">
-                                        <strong className={person.role === "ADMIN" ? "admin-display-name" : ""}>
-                                            {person.displayName}
-                                        </strong>
-                                        <small>@{person.username}</small>
-                                    </span>
-                                </Link>
-                                {canManage && (
-                                    <button
-                                        type="button"
-                                        className={`follow-list-action ${type === "followers" || (!isOwner && isAdmin) ? "remove" : ""}`}
-                                        onClick={() => handleManageFollow(person)}
-                                        disabled={Boolean(busyUserId)}
-                                        aria-label={
-                                            type === "following"
-                                                ? !isOwner && isAdmin
-                                                    ? `Remove @${person.username} from following`
-                                                    : `Unfollow @${person.username}`
-                                                : `Remove @${person.username} as a follower`
-                                        }
-                                    >
-                                        {busyUserId === person.id
-                                            ? "Updating..."
-                                            : type === "following"
-                                              ? !isOwner && isAdmin
-                                                  ? "Remove following"
-                                                  : "Unfollow"
-                                              : "Remove follower"}
-                                    </button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                                        <span
+                                            className={`avatar ${person.role === "ADMIN" ? "avatar-admin" : ""}`}
+                                            aria-hidden="true"
+                                        >
+                                            {person.displayName.slice(0, 1).toUpperCase()}
+                                        </span>
+                                        <span className="follow-list-person-copy">
+                                            <strong
+                                                className={
+                                                    person.role === "ADMIN"
+                                                        ? "admin-display-name"
+                                                        : ""
+                                                }
+                                            >
+                                                {person.displayName}
+                                            </strong>
+                                            <small>@{person.username}</small>
+                                        </span>
+                                    </Link>
+                                    {canManage && (
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                type === "followers" || (!isOwner && isAdmin)
+                                                    ? "destructive"
+                                                    : "secondary"
+                                            }
+                                            size="sm"
+                                            onClick={() => handleManageFollow(person)}
+                                            disabled={Boolean(busyUserId)}
+                                            aria-label={
+                                                type === "following"
+                                                    ? !isOwner && isAdmin
+                                                        ? `Remove @${person.username} from following`
+                                                        : `Unfollow @${person.username}`
+                                                    : `Remove @${person.username} as a follower`
+                                            }
+                                        >
+                                            {busyUserId === person.id
+                                                ? "Updating..."
+                                                : type === "following"
+                                                  ? !isOwner && isAdmin
+                                                      ? "Remove following"
+                                                      : "Unfollow"
+                                                  : "Remove follower"}
+                                        </Button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
-                {nextCursor && !loading && (
-                    <button
-                        type="button"
-                        className="nav-pill follow-list-load-more"
-                        onClick={handleLoadMore}
-                        disabled={loadingMore}
-                    >
-                        {loadingMore ? "Loading..." : "Load more"}
-                    </button>
-                )}
-            </div>
-        </dialog>
+                    {nextCursor && !loading && (
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={handleLoadMore}
+                            disabled={loadingMore}
+                        >
+                            {loadingMore ? "Loading..." : "Load more"}
+                        </Button>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }

@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from "./ui/dialog";
 
 const MAX_LENGTH = 500;
 
@@ -41,13 +49,18 @@ export default function PostComposer({
         }
     }
 
+    const composerClassName =
+        variant === "modal"
+            ? "m-0 rounded-none border-0 bg-transparent p-[18px_20px_20px]"
+            : "mb-5 rounded-[14px] border border-border bg-card p-[18px_20px_14px]";
+
     return (
-        <section className={`settings-card composer-card composer-${variant}`}>
+        <section className={composerClassName}>
             <form onSubmit={handleSubmit}>
-                <div className="composer-top">
+                <div className="flex items-start gap-[14px] max-[701px]:gap-[10px]">
                     <div className="avatar">{user.displayName.slice(0, 1).toUpperCase()}</div>
-                    <textarea
-                        className="textarea-field composer-input"
+                    <Textarea
+                        className={`min-h-[110px] min-w-0 flex-1 resize-y ${variant === "modal" ? "min-h-[130px]" : ""}`}
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                         placeholder={placeholder}
@@ -58,21 +71,27 @@ export default function PostComposer({
                 </div>
 
                 {error && (
-                    <div className="notice notice-error" style={{ marginTop: 12 }}>
+                    <div className="notice notice-error !mt-3">
                         {error}
                     </div>
                 )}
 
-                <div className="composer-footer">
-                    <span className="composer-hint">
+                <div className="mt-4 flex items-center justify-between gap-4 max-[421px]:items-start max-[421px]:gap-[10px]">
+                    <span className="text-[11px] text-muted-foreground">
                         Text-only ·{" "}
-                        <strong className={remaining < 40 ? "char-count warn" : "char-count"}>
+                        <strong
+                            className={
+                                remaining < 40
+                                    ? "font-semibold text-[#dc3545]"
+                                    : "font-semibold text-muted-foreground"
+                            }
+                        >
                             {content.length}/{MAX_LENGTH}
                         </strong>
                     </span>
-                    <button
+                    <Button
                         type="submit"
-                        className="btn-primary"
+                        className="self-center rounded-full px-5"
                         disabled={submitting || trimmedLength === 0 || content.length > MAX_LENGTH}
                     >
                         {submitting
@@ -80,7 +99,7 @@ export default function PostComposer({
                                 ? "Posting..."
                                 : "Saving..."
                             : submitLabel}
-                    </button>
+                    </Button>
                 </div>
             </form>
         </section>
@@ -88,46 +107,17 @@ export default function PostComposer({
 }
 
 export function PostComposerModal({ user, post = null, onClose, onSubmit }) {
-    const titleId = useId();
-    const onCloseRef = useRef(onClose);
     const isEditing = Boolean(post);
     const postType = post?.parentId ? "reply" : "post";
 
-    onCloseRef.current = onClose;
-
-    useEffect(() => {
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
-        function handleKeyDown(event) {
-            if (event.key === "Escape") onCloseRef.current();
-        }
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => {
-            document.body.style.overflow = previousOverflow;
-            document.removeEventListener("keydown", handleKeyDown);
-        };
-    }, []);
-
     return (
-        <div
-            className="post-modal-backdrop"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget) onCloseRef.current();
-            }}
-        >
-            <section className="post-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-                <header className="post-modal-header">
-                    <button
-                        type="button"
-                        className="post-modal-close"
-                        onClick={() => onCloseRef.current()}
-                    >
-                        Close
-                    </button>
-                    <h2 id={titleId}>{isEditing ? `Edit ${postType}` : "Create a post"}</h2>
-                </header>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="max-w-[600px] overflow-hidden rounded-[18px] border-border bg-card p-0 shadow-[0_16px_60px_rgba(0,0,0,0.28)]">
+                <DialogHeader className="flex min-h-[58px] flex-row items-center justify-between space-y-0 border-b border-border px-5 py-4">
+                    <DialogTitle className="font-[Manrope,sans-serif] text-[15px] font-bold text-foreground">
+                        {isEditing ? `Edit ${postType}` : "Create a post"}
+                    </DialogTitle>
+                </DialogHeader>
                 <PostComposer
                     key={post?.id || "create-post"}
                     user={user}
@@ -138,7 +128,7 @@ export function PostComposerModal({ user, post = null, onClose, onSubmit }) {
                     autoFocus
                     variant="modal"
                 />
-            </section>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

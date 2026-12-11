@@ -3,6 +3,12 @@ import PostComposer from "../components/PostComposer";
 import PostCard from "../components/PostCard";
 import { PostSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import {
+    pageContainerClassName,
+    pageHeaderClassName,
+    pageTitleClassName,
+} from "../lib/layout";
 
 export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }) {
     const [posts, setPosts] = useState([]);
@@ -111,11 +117,11 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
     }
 
     return (
-        <main className="page-container">
-            <div className="page-header">
+        <main className={pageContainerClassName}>
+            <div className={pageHeaderClassName}>
                 <div>
                     <span className="eyebrow">HOME TIMELINE</span>
-                    <h1>Feed</h1>
+                    <h1 className={pageTitleClassName}>Feed</h1>
                 </div>
             </div>
 
@@ -158,13 +164,14 @@ export default function FeedPage({ user, apiRequest, createdPost, onCreatePost }
                                     <PostSkeleton count={2} />
                                 </div>
                             ) : (
-                                <button
+                                <Button
                                     type="button"
-                                    className="nav-pill load-more-btn"
+                                    variant="secondary"
+                                    className="mt-[6px] self-center"
                                     onClick={handleLoadMore}
                                 >
                                     Load more posts
-                                </button>
+                                </Button>
                             )
                         )}
                     </>

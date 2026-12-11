@@ -4,6 +4,9 @@ import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
 import { PostDetailSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import { Textarea } from "../components/ui/textarea";
+import { pageContainerClassName } from "../lib/layout";
 
 const MAX_LENGTH = 500;
 
@@ -127,7 +130,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
 
     if (loading) {
         return (
-            <main className="page-container">
+            <main className={pageContainerClassName}>
                 <PostDetailSkeleton />
             </main>
         );
@@ -135,13 +138,16 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
 
     if (error || !post) {
         return (
-            <main className="page-container">
-                <Link to="/home" className="back-link">
+            <main className={pageContainerClassName}>
+                <Link
+                    to="/home"
+                    className="inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground no-underline hover:text-foreground"
+                >
                     <ArrowLeftIcon /> Back to feed
                 </Link>
-                <div className="settings-card" style={{ marginTop: 16 }}>
+                <div className="settings-card mt-4">
                     <h2>Unable to view post</h2>
-                    <p style={{ color: "var(--muted)", fontSize: 13 }}>
+                    <p className="text-[13px] text-muted-foreground">
                         {error || "Post not found."}
                     </p>
                 </div>
@@ -150,12 +156,15 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
     }
 
     return (
-        <main className="page-container">
-            <Link to="/home" className="back-link">
+        <main className={pageContainerClassName}>
+            <Link
+                to="/home"
+                className="inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground no-underline hover:text-foreground"
+            >
                 <ArrowLeftIcon /> Back to feed
             </Link>
 
-            <div style={{ marginTop: 16 }}>
+            <div className="mt-4">
                 <PostCard
                     post={post}
                     onDelete={handleDeletePost}
@@ -165,14 +174,14 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
             </div>
 
             {currentUser && (
-                <section className="settings-card composer-card" style={{ marginTop: 16 }}>
+                <section className="mt-4 rounded-[14px] border border-border bg-card p-[18px_20px_14px]">
                     <form onSubmit={handleCreateReply}>
-                        <div className="composer-top">
+                        <div className="flex items-start gap-[14px] max-[701px]:gap-[10px]">
                             <div className="avatar">
                                 {currentUser.displayName.slice(0, 1).toUpperCase()}
                             </div>
-                            <textarea
-                                className="textarea-field composer-input"
+                            <Textarea
+                                className="min-h-[110px] min-w-0 flex-1 resize-y"
                                 value={replyContent}
                                 onChange={(e) => setReplyContent(e.target.value)}
                                 placeholder={`Reply to @${post.author.username}`}
@@ -182,21 +191,20 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                         </div>
 
                         {replyError && (
-                            <div className="notice notice-error" style={{ marginTop: 12 }}>
+                            <div className="notice notice-error !mt-3">
                                 {replyError}
                             </div>
                         )}
 
-                        <div className="composer-footer">
-                            <span className="composer-hint">
+                        <div className="mt-4 flex items-center justify-between gap-4 max-[421px]:items-start max-[421px]:gap-[10px]">
+                            <span className="text-[11px] text-muted-foreground">
                                 Text-only reply ·{" "}
-                                <strong className="char-count">
+                                <strong className="font-semibold text-muted-foreground">
                                     {replyContent.length}/{MAX_LENGTH}
                                 </strong>
                             </span>
-                            <button
+                            <Button
                                 type="submit"
-                                className="btn-primary"
                                 disabled={
                                     submitting ||
                                     replyContent.trim().length === 0 ||
@@ -204,7 +212,7 @@ export default function PostDetailPage({ currentUser, apiRequest }) {
                                 }
                             >
                                 {submitting ? "Replying..." : "Reply"}
-                            </button>
+                            </Button>
                         </div>
                     </form>
                 </section>

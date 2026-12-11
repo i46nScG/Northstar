@@ -4,6 +4,13 @@ import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import PostCard from "../components/PostCard";
 import { SearchSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import {
+    pageContainerClassName,
+    pageHeaderClassName,
+    pageTitleClassName,
+} from "../lib/layout";
 
 export default function SearchPage({ currentUser, apiRequest }) {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -112,58 +119,67 @@ export default function SearchPage({ currentUser, apiRequest }) {
     const activeQ = searchParams.get("q") || "";
 
     return (
-        <main className="page-container">
-            <div className="page-header">
+        <main className={pageContainerClassName}>
+            <div className={pageHeaderClassName}>
                 <div>
                     <span className="eyebrow">DISCOVER</span>
-                    <h1>Search</h1>
+                    <h1 className={pageTitleClassName}>Search</h1>
                 </div>
             </div>
 
-            <form className="search-bar-form" onSubmit={handleSearch}>
-                <div className="input-wrap" style={{ flex: 1 }}>
+            <form
+                className="flex items-center gap-2.5 max-[701px]:flex-wrap"
+                onSubmit={handleSearch}
+            >
+                <div className="input-wrap min-w-0 flex-1 max-[701px]:basis-full">
                     <span className="input-icon">
                         <MagnifyingGlassIcon />
                     </span>
-                    <input
+                    <Input
+                        className="search-input"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search @usernames, display names, or text posts..."
                     />
                 </div>
-                <button type="submit" className="btn-primary">
+                <Button
+                    type="submit"
+                    className="shrink-0 max-[701px]:w-full max-[701px]:justify-center"
+                >
                     Search
-                </button>
+                </Button>
             </form>
 
-            <div className="search-tabs">
+            <div className="mt-[14px] flex flex-wrap items-center gap-2" role="group" aria-label="Search result type">
                 {["all", "users", "posts"].map((tab) => (
-                    <button
+                    <Button
                         key={tab}
                         type="button"
-                        className={`nav-pill ${type === tab ? "active" : ""}`}
+                        size="sm"
+                        variant={type === tab ? "default" : "secondary"}
+                        aria-pressed={type === tab}
                         onClick={() => handleTypeChange(tab)}
                     >
                         {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                    </button>
+                    </Button>
                 ))}
             </div>
 
             {error && (
-                <div className="notice notice-error" style={{ marginTop: 16 }}>
+                <div className="notice notice-error !mt-4">
                     {error}
                 </div>
             )}
 
             {!activeQ ? (
-                <div className="private-lock-card" style={{ marginTop: 20 }}>
+                <div className="private-lock-card mt-5">
                     <h3>Search Northstar</h3>
                     <p>Find people by username or display name, or search text posts.</p>
                 </div>
             ) : loading ? (
                 <SearchSkeleton type={type} />
             ) : (
-                <div className="settings-stack" style={{ marginTop: 20 }}>
+                <div className="settings-stack mt-5">
                     {(type === "all" || type === "users") && results.users.length > 0 && (
                         <section className="settings-stack">
                             <span className="eyebrow">USERS</span>
@@ -171,7 +187,7 @@ export default function SearchPage({ currentUser, apiRequest }) {
                                 <Link
                                     key={u.id}
                                     to={`/user/${u.username}`}
-                                    className="settings-card user-result-card"
+                                    className="settings-card flex items-center justify-between gap-[14px] text-inherit no-underline hover:border-primary max-[701px]:items-start"
                                 >
                                     <div className="profile-identity">
                                         <div className="avatar">
@@ -185,7 +201,9 @@ export default function SearchPage({ currentUser, apiRequest }) {
                                                 @{u.username}
                                             </div>
                                             {u.bio && (
-                                                <p className="user-result-bio">{u.bio}</p>
+                                                <p className="mt-1.5 text-[13px] text-ink-soft">
+                                                    {u.bio}
+                                                </p>
                                             )}
                                         </div>
                                     </div>

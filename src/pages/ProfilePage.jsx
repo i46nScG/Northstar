@@ -5,6 +5,9 @@ import FollowListDialog from "../components/FollowListDialog";
 import PostCard from "../components/PostCard";
 import { PostSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Button } from "../components/ui/button";
+import { pageContainerClassName } from "../lib/layout";
 
 export default function ProfilePage({ currentUser, apiRequest }) {
     const { username } = useParams();
@@ -276,14 +279,15 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                                 />
                             ))}
                             {cursor && (
-                                <button
+                                <Button
                                     type="button"
-                                    className="nav-pill load-more-btn"
+                                    variant="secondary"
+                                    className="mt-[6px] self-center"
                                     onClick={() => handleLoadMore(section)}
                                     disabled={loadingMore}
                                 >
                                     {loadingMore ? "Loading..." : `Load more ${title.toLowerCase()}`}
-                                </button>
+                                </Button>
                             )}
                             </>
                         )}
@@ -295,7 +299,7 @@ export default function ProfilePage({ currentUser, apiRequest }) {
 
     if (state.loading) {
         return (
-            <main className="page-container">
+            <main className={pageContainerClassName}>
                 <ProfileSkeleton />
             </main>
         );
@@ -303,10 +307,10 @@ export default function ProfilePage({ currentUser, apiRequest }) {
 
     if (state.error || !state.data) {
         return (
-            <main className="page-container">
+            <main className={pageContainerClassName}>
                 <div className="settings-card">
                     <h2>Profile not found</h2>
-                    <p style={{ color: "var(--muted)", fontSize: 13 }}>
+                    <p className="text-[13px] text-muted-foreground">
                         {state.error || "This user does not exist."}
                     </p>
                 </div>
@@ -323,52 +327,67 @@ export default function ProfilePage({ currentUser, apiRequest }) {
     else if (followStatus === "PENDING") followLabel = "Requested";
 
     return (
-        <main className="page-container">
-            <section className="profile-card">
-                <div className="profile-top">
+        <main className={pageContainerClassName}>
+            <section className="mb-5 rounded-[14px] border border-border bg-card p-7 max-[701px]:p-[18px_16px]">
+                <div className="flex min-w-0 items-start justify-between gap-4 max-[701px]:flex-wrap max-[701px]:items-center">
                     <div className="profile-identity">
-                        <div className={`profile-avatar-lg ${profileIsAdmin ? "avatar-admin" : ""}`}>
+                        <div
+                            className={`grid size-16 shrink-0 place-items-center rounded-2xl border border-border bg-muted font-[Manrope,sans-serif] text-[26px] font-extrabold text-primary max-[421px]:size-[54px] max-[421px]:text-[22px] ${profileIsAdmin ? "avatar-admin" : ""}`}
+                        >
                             {profile.displayName.slice(0, 1).toUpperCase()}
                         </div>
-                        <div className="profile-names">
-                            <h1 className={profileIsAdmin ? "admin-display-name" : ""}>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                            <h1
+                                className={`m-0 font-[Manrope,sans-serif] text-[22px] text-foreground max-[421px]:text-[19px] ${profileIsAdmin ? "admin-display-name" : ""}`}
+                            >
                                 {profile.displayName}
                             </h1>
-                            <span>@{profile.username}</span>
+                            <span className="text-[13px] text-muted-foreground">
+                                @{profile.username}
+                            </span>
                         </div>
                     </div>
 
                     {isOwner ? (
-                        <Link to="/settings" className="nav-pill">
-                            Edit profile
-                        </Link>
+                        <Button
+                            asChild
+                            variant="secondary"
+                            className="shrink-0 whitespace-nowrap max-[701px]:ml-auto"
+                        >
+                            <Link to="/settings">
+                                Edit profile
+                            </Link>
+                        </Button>
                     ) : (
                         currentUser && (
                             <div className="profile-action-row">
                                 {isAdminViewer && (
-                                    <Link
-                                        to={`/panel?user=${encodeURIComponent(profile.username)}`}
-                                        className="nav-pill"
-                                    >
-                                        Manage in Panel
-                                    </Link>
+                                    <Button asChild variant="secondary">
+                                        <Link to={`/panel?user=${encodeURIComponent(profile.username)}`}>
+                                            Manage in Panel
+                                        </Link>
+                                    </Button>
                                 )}
-                                <button
+                                <Button
                                     type="button"
-                                    className={followStatus ? "nav-pill" : "btn-primary"}
+                                    variant={followStatus ? "secondary" : "default"}
                                     onClick={handleToggleFollow}
                                     disabled={followBusy}
                                 >
                                     {followBusy ? "..." : followLabel}
-                                </button>
+                                </Button>
                             </div>
                         )
                     )}
                 </div>
 
-                {profile.bio && <p className="profile-bio">{profile.bio}</p>}
+                {profile.bio && (
+                    <p className="mt-[18px] whitespace-pre-wrap text-sm leading-[1.6] text-ink-soft">
+                        {profile.bio}
+                    </p>
+                )}
 
-                <div className="profile-meta">
+                <div className="mt-4 flex flex-wrap items-center gap-x-[14px] gap-y-[10px] text-xs text-muted-foreground max-[701px]:items-start">
                     <span className="detail-badge">
                         {profile.isPrivate ? "Private account" : "Public account"}
                     </span>
@@ -380,10 +399,10 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                             Admin private access
                         </span>
                     )}
-                    <div className="profile-stat-group">
+                    <div className="flex flex-wrap items-center gap-x-[14px] gap-y-2">
                         <button
                             type="button"
-                            className="profile-stat-button"
+                            className="whitespace-nowrap bg-transparent p-0 text-inherit hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[3px]"
                             onClick={() => setFollowListType("followers")}
                             aria-haspopup="dialog"
                         >
@@ -391,14 +410,14 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                         </button>
                         <button
                             type="button"
-                            className="profile-stat-button"
+                            className="whitespace-nowrap bg-transparent p-0 text-inherit hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[3px]"
                             onClick={() => setFollowListType("following")}
                             aria-haspopup="dialog"
                         >
                             <strong>{profile.followingCount ?? 0}</strong> Following
                         </button>
                     </div>
-                    <span className="profile-joined">
+                    <span className="ml-auto max-[701px]:basis-full max-[701px]:ml-0">
                         Joined{" "}
                         {new Date(profile.createdAt).toLocaleDateString(undefined, {
                             month: "long",
@@ -419,44 +438,48 @@ export default function ProfilePage({ currentUser, apiRequest }) {
                     </p>
                 </section>
             ) : (
-                <div className="profile-activity">
-                    <div className="profile-tabs" role="group" aria-label="Profile activity">
-                        <button
-                            type="button"
-                            className={`profile-tab ${activeTab === "posts" ? "active" : ""}`}
-                            aria-pressed={activeTab === "posts"}
-                            onClick={() => setActiveTab("posts")}
+                <div className="mt-5">
+                    <Tabs value={activeTab} onValueChange={setActiveTab}>
+                        <TabsList
+                            className="flex h-auto w-full justify-stretch overflow-x-auto rounded-none border-b border-border bg-transparent p-0"
+                            aria-label="Profile activity"
                         >
-                            Posts
-                        </button>
-                        <button
-                            type="button"
-                            className={`profile-tab ${activeTab === "replies" ? "active" : ""}`}
-                            aria-pressed={activeTab === "replies"}
-                            onClick={() => setActiveTab("replies")}
-                        >
-                            Replies
-                        </button>
-                    </div>
-                    {activeTab === "posts"
-                        ? renderPostColumn({
-                              title: "Posts",
-                              items: posts,
-                              loading: postsLoading,
-                              cursor: nextCursor,
-                              loadingMore,
-                              section: "posts",
-                              emptyText: "No posts yet",
-                          })
-                        : renderPostColumn({
-                              title: "Replies",
-                              items: replies,
-                              loading: repliesLoading,
-                              cursor: replyNextCursor,
-                              loadingMore: loadingMoreReplies,
-                              section: "replies",
-                              emptyText: "No replies yet",
-                          })}
+                            <TabsTrigger
+                                value="posts"
+                                className="relative min-w-max flex-1 rounded-none bg-transparent px-4 py-[14px] text-sm font-semibold text-muted-foreground shadow-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-transparent hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=active]:!bg-transparent data-[state=active]:!text-foreground data-[state=active]:!shadow-none data-[state=active]:after:border-primary"
+                            >
+                                Posts
+                            </TabsTrigger>
+                            <TabsTrigger
+                                value="replies"
+                                className="relative min-w-max flex-1 rounded-none bg-transparent px-4 py-[14px] text-sm font-semibold text-muted-foreground shadow-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-transparent hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=active]:!bg-transparent data-[state=active]:!text-foreground data-[state=active]:!shadow-none data-[state=active]:after:border-primary"
+                            >
+                                Replies
+                            </TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="posts">
+                            {renderPostColumn({
+                                title: "Posts",
+                                items: posts,
+                                loading: postsLoading,
+                                cursor: nextCursor,
+                                loadingMore,
+                                section: "posts",
+                                emptyText: "No posts yet",
+                            })}
+                        </TabsContent>
+                        <TabsContent value="replies">
+                            {renderPostColumn({
+                                title: "Replies",
+                                items: replies,
+                                loading: repliesLoading,
+                                cursor: replyNextCursor,
+                                loadingMore: loadingMoreReplies,
+                                section: "replies",
+                                emptyText: "No replies yet",
+                            })}
+                        </TabsContent>
+                    </Tabs>
                 </div>
             )}
             {followListType && (

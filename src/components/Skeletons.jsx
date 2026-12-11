@@ -4,7 +4,11 @@ function SkeletonShape({ className = "" }) {
 
 export function PostSkeleton({ count = 3 }) {
     return Array.from({ length: count }, (_, index) => (
-        <article className="post-card post-skeleton" key={index} aria-hidden="true">
+        <article
+            className="pointer-events-none flex items-start gap-[14px] rounded-[14px] border border-border bg-card p-5 max-[701px]:gap-[10px] max-[701px]:p-4 max-[421px]:gap-[9px] max-[421px]:p-[13px]"
+            key={index}
+            aria-hidden="true"
+        >
             <SkeletonShape className="skeleton-post-avatar" />
             <div className="post-skeleton-content">
                 <div className="post-skeleton-header">
@@ -26,11 +30,11 @@ export function PostSkeleton({ count = 3 }) {
 export function NotificationSkeleton({ count = 3 }) {
     return Array.from({ length: count }, (_, index) => (
         <div
-            className="settings-card notif-card notification-skeleton"
+            className="settings-card flex items-center justify-between gap-[14px] max-[701px]:flex-wrap max-[701px]:items-start"
             key={index}
             aria-hidden="true"
         >
-            <div className="profile-identity">
+            <div className="profile-identity max-[701px]:!basis-full">
                 <SkeletonShape className="skeleton-notification-avatar" />
                 <div className="notification-skeleton-content">
                     <SkeletonShape className="skeleton-notification-line" />
@@ -50,15 +54,19 @@ export function RequestsSkeleton({ count = 3 }) {
             aria-label="Loading follow requests"
         >
             {Array.from({ length: count }, (_, index) => (
-                <div className="settings-card request-row" key={index} aria-hidden="true">
-                    <div className="profile-identity">
+                <div
+                    className="settings-card flex flex-wrap items-center justify-between gap-4 max-[701px]:items-start"
+                    key={index}
+                    aria-hidden="true"
+                >
+                    <div className="profile-identity max-[701px]:!basis-full">
                         <SkeletonShape className="skeleton-request-avatar" />
                         <div className="request-skeleton-identity">
                             <SkeletonShape className="skeleton-request-name" />
                             <SkeletonShape className="skeleton-request-username" />
                         </div>
                     </div>
-                    <div className="request-actions">
+                    <div className="flex flex-wrap items-center gap-2">
                         <SkeletonShape className="skeleton-request-action" />
                         <SkeletonShape className="skeleton-request-action secondary" />
                     </div>
@@ -75,7 +83,10 @@ export function SearchSkeleton({ type }) {
                 <section className="settings-stack" aria-hidden="true">
                     <span className="eyebrow">USERS</span>
                     {Array.from({ length: 2 }, (_, index) => (
-                        <div className="settings-card user-result-card" key={index}>
+                        <div
+                            className="settings-card flex items-center justify-between gap-[14px] max-[701px]:items-start"
+                            key={index}
+                        >
                             <div className="profile-identity">
                                 <SkeletonShape className="skeleton-search-avatar" />
                                 <div className="search-skeleton-identity">
@@ -178,14 +189,20 @@ function AdminChartHeaderSkeleton() {
 export function AdminOverviewSkeleton() {
     return (
         <div
-            className="admin-overview-stack"
+            className="admin-overview-stack flex flex-col gap-4"
             role="status"
             aria-label="Loading overview"
             aria-busy="true"
         >
-            <div className="admin-kpi-grid" aria-hidden="true">
+            <div
+                className="grid grid-cols-4 gap-3 max-[781px]:grid-cols-2 max-[521px]:grid-cols-1"
+                aria-hidden="true"
+            >
                 {Array.from({ length: 4 }, (_, index) => (
-                    <article key={index} className="settings-card admin-kpi-card">
+                    <article
+                        key={index}
+                        className="settings-card flex flex-col gap-1.5 px-[18px] py-4"
+                    >
                         <SkeletonShape className="admin-skeleton-summary-label" />
                         <SkeletonShape className="admin-skeleton-summary-value" />
                         <SkeletonShape className="admin-skeleton-summary-meta" />

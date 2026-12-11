@@ -17,13 +17,15 @@ Northstar is a text-only social network with a responsive interface inspired by 
 
 ## Technology
 
-- **Frontend:** React 19, React Router 7, Vite, and CSS variables
+- **Frontend:** React 19, React Router 7, Vite, Tailwind CSS 4, Radix/shadcn-style UI primitives, Motion, and CSS-variable themes
 - **Backend:** Node.js and Express 5
 - **Database:** PostgreSQL with Prisma ORM 7 and checked-in SQL migrations
 - **Sessions:** `express-session` with an Upstash Redis-backed store
 - **Validation and security:** Zod, CSRF protection, rate limiting, Helmet, and Cloudflare Turnstile
 - **Testing:** Vitest, Supertest, and Testing Library
 - **Deployment:** Vercel serves the Vite build and forwards API routes to the Express handler
+
+Shared controls and interactive overlays use Tailwind-based shadcn-style components and Radix primitives. Existing page-specific styles remain in `src/styles.css` for the established layouts and admin visualizations.
 
 ## Project layout
 
@@ -38,6 +40,7 @@ server/
   utils/             Shared validation, privacy, pagination, and response helpers
 src/
   components/        Shared React UI components
+    ui/              Reusable shadcn-style primitives
   context/           Theme context
   hooks/             Shared React hooks
   pages/             Route-level pages

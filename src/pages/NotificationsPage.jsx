@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { NotificationSkeleton } from "../components/Skeletons";
 import { apiRequest as fetchApi } from "../utils/api";
+import { Button } from "../components/ui/button";
+import {
+    pageContainerClassName,
+    pageHeaderClassName,
+    pageTitleClassName,
+} from "../lib/layout";
 
 function getNotificationText(type) {
     switch (type) {
@@ -67,37 +73,40 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
     }
 
     return (
-        <main className="page-container">
-            <div className="page-header">
+        <main className={pageContainerClassName}>
+            <div className={pageHeaderClassName}>
                 <div>
                     <span className="eyebrow">ACTIVITY</span>
-                    <h1>Notifications</h1>
+                    <h1 className={pageTitleClassName}>Notifications</h1>
                 </div>
-                <div className="request-actions">
-                    <Link to="/requests" className="nav-pill">
-                        Follow requests
-                    </Link>
+                <div className="flex flex-wrap items-center gap-2 max-[701px]:w-full">
+                    <Button asChild variant="secondary">
+                        <Link to="/requests">Follow requests</Link>
+                    </Button>
                     {unreadCount > 0 && (
-                        <button
+                        <Button
                             type="button"
-                            className="btn-primary"
                             onClick={handleMarkAllRead}
                             disabled={marking}
                         >
                             {marking ? "Marking..." : "Mark all read"}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>
 
             {error && (
-                <div className="notice notice-error" style={{ marginBottom: 16 }}>
+                <div className="notice notice-error !mb-4">
                     {error}
                 </div>
             )}
 
             {loading ? (
-                <div className="settings-stack notification-skeleton-list" role="status" aria-label="Loading alerts">
+                <div
+                    className="settings-stack notification-skeleton-list"
+                    role="status"
+                    aria-label="Loading alerts"
+                >
                     <NotificationSkeleton />
                 </div>
             ) : notifications.length === 0 ? (
@@ -118,15 +127,15 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
                         return (
                             <div
                                 key={notif.id}
-                                className={`settings-card notif-card ${
-                                    notif.read ? "" : "unread"
+                                className={`settings-card flex items-center justify-between gap-[14px] max-[701px]:flex-wrap max-[701px]:items-start ${
+                                    notif.read ? "" : "!border-primary !bg-muted"
                                 }`}
                             >
-                                <div className="profile-identity">
+                                <div className="profile-identity max-[701px]:!basis-full">
                                     <div className="avatar">
                                         {notif.actor.displayName.slice(0, 1).toUpperCase()}
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <div>
                                             <Link
                                                 to={`/user/${notif.actor.username}`}
@@ -137,12 +146,12 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
                                             <span className="post-username">
                                                 @{notif.actor.username}
                                             </span>{" "}
-                                            <span style={{ fontSize: 13 }}>
+                                            <span className="text-[13px]">
                                                 {getNotificationText(notif.type)}
                                             </span>
                                         </div>
                                         {notif.post?.content && (
-                                            <p className="notif-snippet">
+                                            <p className="mt-1.5 text-xs text-muted-foreground">
                                                 &ldquo;
                                                 {notif.post.content}
                                                 &rdquo;
@@ -151,9 +160,9 @@ export default function NotificationsPage({ apiRequest, onUnreadChange }) {
                                     </div>
                                 </div>
 
-                                <Link to={targetLink} className="nav-pill">
-                                    View
-                                </Link>
+                                <Button asChild variant="secondary" size="sm">
+                                    <Link to={targetLink}>View</Link>
+                                </Button>
                             </div>
                         );
                     })}
